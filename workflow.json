@@ -1,0 +1,2152 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 1. Entradas (Chat + Instagram DM + Transcrição de Áudio)\n- **When chat message received**: teste direto aqui no n8n.\n- **Webhook Instagram (GET/POST)**: `/webhook/instagram-dm` (resposta imediata, sem delay).\n- **Áudios do Instagram**: baixados e transcritos nativamente pelo **Gemini** (sem transcrição da Meta).",
+        "height": 900,
+        "width": 1440,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1140,
+        -240
+      ],
+      "id": "fec92b80-ede2-443c-bb8f-12be9196bcdf",
+      "name": "Nota - Entradas"
+    },
+    {
+      "parameters": {
+        "content": "## 2. Configuração, Memória e Consulta de Agenda por Data\n1. **Configurações do Fotógrafo**: credenciais, Evolution API, Google Calendar (`google_calendar_id`) e Google Sheets.\n2. **Get row(s)**: carrega histórico criptografado da tabela `memoria_fotografo`.\n3. **Detectar Data Informada → IF Cliente Informou Data? → Google Calendar - Consultar Agenda na Data**: só consulta o Google Agenda quando o cliente informar uma data (ex.: `19/12/2026`, `5 de maio`, `amanhã`), checando o dia exato.\n*(Conecte sua credencial Google Calendar OAuth2 no nó e ative com `D`.)*",
+        "height": 460,
+        "width": 1000,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        150,
+        -200
+      ],
+      "id": "1d73e804-53fe-4a1f-8a40-e377b3a0c91f",
+      "name": "Nota - Config e Memória"
+    },
+    {
+      "parameters": {
+        "content": "## 3. Agente Gemini (Structured Output)\nUsa `Header Auth account` + `gemini-3.5-flash-lite` (rápido ~1,5s) com cálculo determinístico em JS (`orcamento_cotado` + `booking`) e trava anti-duplicação.",
+        "height": 420,
+        "width": 960,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1180,
+        -180
+      ],
+      "id": "586a2acf-0e78-4035-8b2b-a163b2e931a4",
+      "name": "Nota - Gemini"
+    },
+    {
+      "parameters": {
+        "content": "## 4. Pós-Agendamento (Trava 2º Job no Dia + Cupom + Contrato PDF + LGPD + Google Sheets)\n1. **2º Job no Mesmo Dia**: consulta o Google Agenda na data; se já houver job no dia, **envia WhatsApp para a equipe consultando se deve aceitar ou recusar** e segura o contrato.\n2. **Google Agenda**: cria evento automaticamente quando é o 1º job do dia.\n3. **WhatsApp Fotógrafo**: envia o **Cupom de Fechamento** privado.\n4. **Contrato PDF Automático**: gera o PDF (Gotenberg) e envia no WhatsApp do cliente.\n5. **LGPD + Google Sheets**: elimina a conversa da `memoria_fotografo` e registra o fechamento na aba `Página1`.",
+        "height": 780,
+        "width": 2780,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2180,
+        -340
+      ],
+      "id": "1aaf194d-a9cf-4fa3-89db-00abfc38e4da",
+      "name": "Nota - Pós-Agendamento"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -560,
+        -80
+      ],
+      "id": "75965e35-c854-4168-be93-b42ab0cb9e41",
+      "name": "When chat message received",
+      "webhookId": "e8fe3aad-6efe-4ea1-ad8e-d6cb7b98c2b0"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "norm-chat-1",
+              "name": "channel",
+              "value": "chat",
+              "type": "string"
+            },
+            {
+              "id": "norm-chat-2",
+              "name": "sessionId",
+              "value": "={{ $json.sessionId }}",
+              "type": "string"
+            },
+            {
+              "id": "norm-chat-3",
+              "name": "chatInput",
+              "value": "={{ $json.chatInput }}",
+              "type": "string"
+            },
+            {
+              "id": "norm-chat-4",
+              "name": "senderId",
+              "value": "={{ $json.sessionId }}",
+              "type": "string"
+            },
+            {
+              "id": "norm-chat-5",
+              "name": "recipientId",
+              "value": "me",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -120,
+        -80
+      ],
+      "id": "cb8bd56a-972b-4208-9e2a-4f81d45b172b",
+      "name": "Normalizar Entrada (Chat)"
+    },
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "instagram-dm",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -560,
+        140
+      ],
+      "id": "a454c334-4929-4bf5-b829-5bbc4995920c",
+      "name": "Webhook Instagram (Verificação GET)",
+      "webhookId": "ig-verify-get-fotografo-001"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ig-verify-mode",
+              "leftValue": "={{ $json.query['hub.mode'] || '' }}",
+              "rightValue": "subscribe",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "ig-verify-token",
+              "leftValue": "={{ $json.query['hub.verify_token'] || 'UNSET_INCOMING_TOKEN' }}",
+              "rightValue": "={{ $env.VIRTUAL_SECRETARY_INSTAGRAM_VERIFY_TOKEN || 'UNSET_CONFIGURED_TOKEN' }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -380,
+        140
+      ],
+      "id": "2fdcd9a0-271d-40b5-9f7f-88b17df37ade",
+      "name": "Validar Verify Token (Meta)"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.query['hub.challenge'] || '' }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/plain; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        -140,
+        80
+      ],
+      "id": "6253db6e-8ca9-48a5-9850-eac09fc1188c",
+      "name": "Responder Desafio Meta"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "Forbidden",
+        "options": {
+          "responseCode": 403,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/plain; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        -140,
+        200
+      ],
+      "id": "92d1891f-7fb3-4590-887e-b9863653dbd1",
+      "name": "Rejeitar Verify Token (403)"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "instagram-dm",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1080,
+        320
+      ],
+      "id": "d177ceb3-43ed-403b-bdc8-f4fe46bc7ee4",
+      "name": "Webhook Instagram (Mensagens POST)",
+      "webhookId": "ig-msg-post-fotografo-001"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ig-cond-content",
+              "leftValue": "={{ Boolean(String($json.body?.entry?.[0]?.messaging?.[0]?.message?.text || '').trim() || (['audio', 'image', 'video', 'file'].includes($json.body?.entry?.[0]?.messaging?.[0]?.message?.attachments?.[0]?.type) && $json.body?.entry?.[0]?.messaging?.[0]?.message?.attachments?.[0]?.payload?.url)) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "ig-cond-echo",
+              "leftValue": "={{ $json.body?.entry?.[0]?.messaging?.[0]?.message?.is_echo || false }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -880,
+        320
+      ],
+      "id": "776e0bb4-59c0-4f4c-9395-fc6642c7676c",
+      "name": "Filtrar Mensagem de Cliente (IG)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "norm-ig-1",
+              "name": "channel",
+              "value": "instagram",
+              "type": "string"
+            },
+            {
+              "id": "norm-ig-2",
+              "name": "sessionId",
+              "value": "={{ 'ig_' + $json.body.entry[0].messaging[0].sender.id }}",
+              "type": "string"
+            },
+            {
+              "id": "norm-ig-3",
+              "name": "chatInput",
+              "value": "={{ $json.body?.entry?.[0]?.messaging?.[0]?.message?.text || '[Cliente enviou uma imagem ou mídia no Instagram — responda de forma simpática e curta avisando que por aqui você consegue entender melhor os detalhes por mensagem de texto ou áudio]' }}",
+              "type": "string"
+            },
+            {
+              "id": "norm-ig-4",
+              "name": "senderId",
+              "value": "={{ $json.body.entry[0].messaging[0].sender.id }}",
+              "type": "string"
+            },
+            {
+              "id": "norm-ig-5",
+              "name": "recipientId",
+              "value": "={{ $json.body?.entry?.[0]?.messaging?.[0]?.recipient?.id || $json.body?.entry?.[0]?.id || 'me' }}",
+              "type": "string"
+            },
+            {
+              "id": "norm-ig-6",
+              "name": "attachmentType",
+              "value": "={{ $json.body?.entry?.[0]?.messaging?.[0]?.message?.attachments?.[0]?.type || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "norm-ig-7",
+              "name": "audioUrl",
+              "value": "={{ ($json.body?.entry?.[0]?.messaging?.[0]?.message?.attachments?.[0]?.type === 'audio' && $json.body?.entry?.[0]?.messaging?.[0]?.message?.attachments?.[0]?.payload?.url) ? $json.body.entry[0].messaging[0].message.attachments[0].payload.url : '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -680,
+        320
+      ],
+      "id": "0ddec012-742b-47e7-a41e-047bdb25749f",
+      "name": "Normalizar Entrada (Instagram)"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ig-cond-is-audio",
+              "leftValue": "={{ Boolean($json.audioUrl) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -480,
+        320
+      ],
+      "id": "4ffc7bf4-b8f0-4085-82c9-7e951e5627bf",
+      "name": "IF É Áudio do Instagram?"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.audioUrl }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          },
+          "timeout": 20000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -480,
+        500
+      ],
+      "id": "3a019e29-0db1-4fa7-bce5-09635db122b6",
+      "name": "Baixar Áudio (Instagram CDN)",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const orig = $('Normalizar Entrada (Instagram)').first().json;\nconst item = $input.first();\nconst binMeta = item?.binary?.data;\n\nlet buf = null;\nlet mimeType = 'audio/mp4';\n\nif (binMeta) {\n  if (binMeta.mimeType) {\n    mimeType = String(binMeta.mimeType).split(';')[0].trim().toLowerCase();\n  }\n  try {\n    if (typeof this !== 'undefined' && this.helpers && typeof this.helpers.getBinaryDataBuffer === 'function') {\n      buf = await this.helpers.getBinaryDataBuffer(0, 'data');\n    } else if (binMeta.data) {\n      buf = Buffer.from(binMeta.data, 'base64');\n    }\n  } catch (e) {\n    buf = null;\n  }\n}\n\n// Normaliza MIME via magic bytes (Meta CDN às vezes entrega video/mp4 ou application/octet-stream)\nif (buf && buf.length >= 12) {\n  const h4 = buf.slice(0, 4).toString('ascii');\n  const ftyp = buf.slice(4, 8).toString('ascii');\n  if (ftyp === 'ftyp') {\n    mimeType = 'audio/mp4';\n  } else if (h4 === 'OggS') {\n    mimeType = 'audio/ogg';\n  } else if (h4 === 'RIFF') {\n    mimeType = 'audio/wav';\n  } else if (h4 === 'fLaC') {\n    mimeType = 'audio/flac';\n  } else if (h4.startsWith('ID3') || (buf[0] === 0xff && (buf[1] & 0xe0) === 0xe0)) {\n    mimeType = 'audio/mp3';\n  } else if (buf[0] === 0x1a && buf[1] === 0x45 && buf[2] === 0xdf && buf[3] === 0xa3) {\n    mimeType = 'audio/webm';\n  }\n}\nif (mimeType === 'video/mp4' || !mimeType.startsWith('audio/')) {\n  mimeType = 'audio/mp4';\n}\n\nconst hasAudio = Boolean(buf && buf.length > 100 && buf.length <= 15 * 1024 * 1024);\nconst transcribePrompt = [\n  'Transcreva fielmente em português do Brasil tudo o que o cliente fala neste áudio do Instagram DM para um fotógrafo (Estúdio Demo).',\n  'Regras obrigatórias:',\n  '- Retorne APENAS o texto transcrito, sem comentários, sem aspas extras e sem prefixos.',\n  '- Preserve com máxima precisão: nomes próprios, datas, horários, locais/bairros, números de telefone/WhatsApp, quantidades e nomes de pacotes/serviços (ex.: Pacote 1, Pacote 2, P1A, P2A, Pré-wedding, Álbum, Storymaker, CMDI, ensaio sensual, gestante, casamento).',\n  '- Se o áudio estiver completamente mudo, inaudível ou sem fala compreensível, retorne exatamente: [AUDIO_INAUDIVEL]',\n].join('\\n');\n\nconst transcribeBody = hasAudio\n  ? {\n      contents: [\n        {\n          role: 'user',\n          parts: [\n            { text: transcribePrompt },\n            {\n              inlineData: {\n                mimeType,\n                data: buf.toString('base64'),\n              },\n            },\n          ],\n        },\n      ],\n      generationConfig: {\n        temperature: 0,\n      },\n    }\n  : null;\n\nreturn [{\n  json: {\n    channel: orig.channel,\n    sessionId: orig.sessionId,\n    senderId: orig.senderId,\n    recipientId: orig.recipientId,\n    hasAudio,\n    mimeType,\n    audioBytes: buf ? buf.length : 0,\n    transcribeBody,\n  },\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -280,
+        500
+      ],
+      "id": "073c87bf-7d58-40b7-a3d7-462e0957f950",
+      "name": "Preparar Áudio para Gemini"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ig-cond-audio-ok",
+              "leftValue": "={{ Boolean($json.hasAudio) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -80,
+        500
+      ],
+      "id": "13ad8870-ad17-4b20-8391-f39689dfb9c1",
+      "name": "IF Áudio Baixado?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.transcribeBody) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        80,
+        420
+      ],
+      "id": "806d7725-1e3e-4679-b409-97e9a17f667f",
+      "name": "Transcrever Áudio (Gemini)",
+      "retryOnFail": true,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const orig = $('Normalizar Entrada (Instagram)').first().json;\nconst rawTranscricao = String($json?.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();\nconst hasError = Boolean($json?.error);\nconst ok = Boolean(!hasError && rawTranscricao && !rawTranscricao.includes('[AUDIO_INAUDIVEL]'));\n\nconst chatInput = ok\n  ? `[Áudio do cliente transcrito]: ${rawTranscricao}`\n  : '[Cliente enviou um áudio no Instagram que ficou inaudível ou não pôde ser baixado — responda de forma simpática e curta avisando que não conseguiu ouvir o áudio direitinho e peça para mandar outro ou escrever por texto]';\n\nreturn [{\n  json: {\n    channel: orig.channel,\n    sessionId: orig.sessionId,\n    chatInput,\n    senderId: orig.senderId,\n    recipientId: orig.recipientId,\n    audioTranscribed: ok,\n    rawTranscricao: ok ? rawTranscricao : '',\n  },\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        180,
+        540
+      ],
+      "id": "191b2fd1-c02b-46bb-bf15-b99cb106ad2d",
+      "name": "Aplicar Transcrição"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-1",
+              "name": "photographer_name",
+              "value": "Estúdio Demo",
+              "type": "string"
+            },
+            {
+              "id": "cfg-2",
+              "name": "photographer_whatsapp",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "cfg-3",
+              "name": "evolution_api_url",
+              "value": "https://evolution.example.invalid",
+              "type": "string"
+            },
+            {
+              "id": "cfg-3b",
+              "name": "gotenberg_url",
+              "value": "http://gotenberg:3000",
+              "type": "string"
+            },
+            {
+              "id": "cfg-4",
+              "name": "evolution_instance",
+              "value": "demo",
+              "type": "string"
+            },
+            {
+              "id": "cfg-5",
+              "name": "evolution_apikey",
+              "value": "={{ $env.VIRTUAL_SECRETARY_EVOLUTION_API_KEY }}",
+              "type": "string"
+            },
+            {
+              "id": "cfg-5b",
+              "name": "memory_encryption_key",
+              "value": "={{ $env.VIRTUAL_SECRETARY_MEMORY_KEY }}",
+              "type": "string"
+            },
+            {
+              "id": "cfg-6",
+              "name": "instagram_api_base",
+              "value": "https://graph.instagram.com/v26.0",
+              "type": "string"
+            },
+            {
+              "id": "cfg-6b",
+              "name": "instagram_account_id",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "cfg-7",
+              "name": "instagram_access_token",
+              "value": "={{ $env.VIRTUAL_SECRETARY_INSTAGRAM_ACCESS_TOKEN }}",
+              "type": "string"
+            },
+            {
+              "id": "cfg-7b",
+              "name": "instagram_verify_token",
+              "value": "={{ $env.VIRTUAL_SECRETARY_INSTAGRAM_VERIFY_TOKEN }}",
+              "type": "string"
+            },
+            {
+              "id": "cfg-9b",
+              "name": "google_sheets_document_id",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "cfg-9c",
+              "name": "google_sheets_sheet_name",
+              "value": "Reservas",
+              "type": "string"
+            },
+            {
+              "id": "cfg-9d",
+              "name": "google_calendar_id",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "cfg-10",
+              "name": "signature_instructions",
+              "value": "Revise os dados do documento de demonstração.",
+              "type": "string"
+            },
+            {
+              "id": "cfg-11",
+              "name": "services_catalog",
+              "value": "CATÁLOGO FICTÍCIO — ESTÚDIO DEMO (BRL)\n\nPACOTES DE CASAMENTO:\n- P1 | Pacote 1: R$ 3.100,00\n- P1A | Pacote 1 + Álbum: R$ 4.100,00\n- P2 | Pacote 2: R$ 5.400,00\n- P2A | Pacote 2 + Álbum: R$ 6.400,00\n\nADICIONAIS (preço unitário):\n- A1 | Pré-wedding: R$ 650,00\n- A2 | Álbum 25 × 50 (avulso ou álbum extra): R$ 1.250,00\n- A3 | Storymaker: R$ 850,00\n- A4 | CMDI (Same Day Edit): R$ 950,00\n\nREGRAS DE CÁLCULO:\n1. Escolha 1 pacote: P1, P1A, P2 ou P2A. Para pacote com álbum, use P1A ou P2A (economia de R$ 250,00 vs álbum avulso). Some A2 a P1A ou P2A somente se o cliente pedir um álbum extra.\n2. Total = Venda do pacote + soma de (Venda unitária do adicional × quantidade). Use 1 unidade por adicional, salvo quantidade informada.\n3. Exemplo: P1A + A1 + A3 = R$ 4.100,00 + R$ 650,00 + R$ 850,00 = R$ 5.600,00.\n4. Apresente itens, quantidades e total ao cliente. Aplique descontos somente se autorizados.\n5. Forma de pagamento padrão: à vista via PIX/transferência na assinatura do contrato.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        190,
+        60
+      ],
+      "id": "ddc70522-a50c-4529-bfea-1231e15f97b8",
+      "name": "Configurações do Fotógrafo"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "SET_DATA_TABLE_ID",
+          "mode": "list"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "sessionId",
+              "keyValue": "={{ $json.sessionId }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        360,
+        60
+      ],
+      "id": "2b9cfcec-3aaf-4650-916e-ce7ed1159b7f",
+      "name": "Get row(s)",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Configurações do Fotógrafo').first().json;\nconst rawText = String(cfg.chatInput || '');\nconst norm = rawText\n  .toLowerCase()\n  .normalize('NFD')\n  .replace(/[\\u0300-\\u036f]/g, '');\n\n// Data atual em America/Sao_Paulo\nconst spNowParts = new Intl.DateTimeFormat('en-CA', {\n  timeZone: 'America/Sao_Paulo',\n  year: 'numeric',\n  month: '2-digit',\n  day: '2-digit',\n}).format(new Date()).split('-').map(Number);\nconst todayY = spNowParts[0];\nconst todayM = spNowParts[1];\nconst todayD = spNowParts[2];\nconst todayUtc = new Date(Date.UTC(todayY, todayM - 1, todayD));\n\nconst pad2 = (n) => String(n).padStart(2, '0');\nconst makeValidDate = (y, m, d) => {\n  if (!Number.isInteger(y) || !Number.isInteger(m) || !Number.isInteger(d)) return null;\n  if (y < 2024 || y > 2035 || m < 1 || m > 12 || d < 1 || d > 31) return null;\n  const dt = new Date(Date.UTC(y, m - 1, d));\n  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;\n  return dt;\n};\nconst addDays = (base, days) => new Date(base.getTime() + days * 86400000);\n\nconst MONTHS = {\n  janeiro: 1, jan: 1,\n  fevereiro: 2, fev: 2,\n  marco: 3, mar: 3,\n  abril: 4, abr: 4,\n  maio: 5, mai: 5,\n  junho: 6, jun: 6,\n  julho: 7, jul: 7,\n  agosto: 8, ago: 8,\n  setembro: 9, set: 9,\n  outubro: 10, out: 10,\n  novembro: 11, nov: 11,\n  dezembro: 12, dez: 12,\n};\n\nconst WEEKDAYS_PT = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];\nconst WEEKDAY_MAP = {\n  domingo: 0,\n  segunda: 1,\n  terca: 2,\n  tersa: 2,\n  quarta: 3,\n  quinta: 4,\n  sexta: 5,\n  sabado: 6,\n};\n\n// Limpa valores monetários, CPFs e horários para evitar falsos positivos\nconst cleaned = norm\n  .replace(/r\\$\\s*[\\d.,]+/g, ' ')\n  .replace(/\\b\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}\\b/g, ' ')\n  .replace(/\\b\\d{2}:\\d{2}\\b/g, ' ');\n\nlet detected = null;\nlet matchedText = '';\n\n// 1) ISO YYYY-MM-DD\nlet m = cleaned.match(/\\b(20\\d{2})-(\\d{1,2})-(\\d{1,2})\\b/);\nif (m) {\n  detected = makeValidDate(Number(m[1]), Number(m[2]), Number(m[3]));\n  if (detected) matchedText = m[0];\n}\n\n// 2) Numérica com ano: DD/MM/YYYY, DD-MM-YYYY, DD/MM/YY ou DD-MM-YY\nif (!detected) {\n  m = cleaned.match(/(?<![\\d.,])\\b(\\d{1,2})[\\/\\-](\\d{1,2})[\\/\\-](20\\d{2}|\\d{2})\\b(?![\\d])/);\n  if (m) {\n    const d = Number(m[1]);\n    const mo = Number(m[2]);\n    let y = Number(m[3]);\n    if (y < 100) y += 2000;\n    const cand = makeValidDate(y, mo, d);\n    if (cand) {\n      detected = cand;\n      matchedText = m[0];\n    }\n  }\n}\n\n// 3) Numérica sem ano (apenas barra): DD/MM (ex: 19/12, 5/8)\nif (!detected) {\n  m = cleaned.match(/(?<![\\d.,])\\b(\\d{1,2})\\/(\\d{1,2})\\b(?![\\d\\/\\-])/);\n  if (m) {\n    const d = Number(m[1]);\n    const mo = Number(m[2]);\n    let cand = makeValidDate(todayY, mo, d);\n    if (cand && cand.getTime() < todayUtc.getTime()) {\n      cand = makeValidDate(todayY + 1, mo, d);\n    }\n    if (cand) {\n      detected = cand;\n      matchedText = m[0];\n    }\n  }\n}\n\n// 4) Por extenso: \"(dia) 19 de dezembro (de 2026)\" ou \"1º de maio\"\nif (!detected) {\n  m = cleaned.match(/\\b(?:dia\\s+)?(\\d{1,2})(?:o|º|°)?\\s+de\\s+(janeiro|jan|fevereiro|fev|marco|mar|abril|abr|maio|mai|junho|jun|julho|jul|agosto|ago|setembro|set|outubro|out|novembro|nov|dezembro|dez)\\b(?:\\s*(?:de\\s*)?(20\\d{2}|\\d{2}))?/);\n  if (m) {\n    const d = Number(m[1]);\n    const mo = MONTHS[m[2]];\n    let y = m[3] ? Number(m[3]) : todayY;\n    if (y < 100) y += 2000;\n    let cand = makeValidDate(y, mo, d);\n    if (cand && !m[3] && cand.getTime() < todayUtc.getTime()) {\n      cand = makeValidDate(y + 1, mo, d);\n    }\n    if (cand) {\n      detected = cand;\n      matchedText = m[0];\n    }\n  }\n}\n\n// 5) Relativas: depois de amanhã / amanhã / hoje\nif (!detected) {\n  if (/\\bdepois\\s+de\\s+amanha\\b/.test(cleaned)) {\n    detected = addDays(todayUtc, 2);\n    matchedText = 'depois de amanhã';\n  } else if (/\\bamanha\\b/.test(cleaned)) {\n    detected = addDays(todayUtc, 1);\n    matchedText = 'amanhã';\n  } else if (/\\bhoje\\b/.test(cleaned)) {\n    detected = todayUtc;\n    matchedText = 'hoje';\n  }\n}\n\n// 6) \"dia 15\" (exige a palavra \"dia\" e ignora \"15 anos\" ou datas completas inválidas como \"dia 31/02/2026\")\nif (!detected) {\n  m = cleaned.match(/\\bdia\\s+(\\d{1,2})\\b(?!\\s*(?:[\\/\\-]\\d|anos?|horas?|h\\b|meses?|dias?))/);\n  if (m) {\n    const d = Number(m[1]);\n    let cand = makeValidDate(todayY, todayM, d);\n    if (!cand || cand.getTime() < todayUtc.getTime()) {\n      const nextM = todayM === 12 ? 1 : todayM + 1;\n      const nextY = todayM === 12 ? todayY + 1 : todayY;\n      cand = makeValidDate(nextY, nextM, d);\n    }\n    if (cand) {\n      detected = cand;\n      matchedText = m[0];\n    }\n  }\n}\n\n// 7) Dia da semana explícito (aceita \"quinta feira\" com espaço, \"quinta-feira\", \"essa quinta\", \"vamos quinta\", \"tersa\" etc.; evita \"segunda opção\" / \"segunda parcela\")\nif (!detected) {\n  m = cleaned.match(/\\b(?:(?:proxim[oa]|ness[ea]|nest[ea]|ess[ea]|est[ea]|n[oa]|pra|para|vamos|pode\\s+(?:ser|c)|e)\\s+(domingo|segunda|terca|tersa|quarta|quinta|sexta|sabado)(?:[\\s-]+feira)?\\b(?!\\s+(?:opcao|via|vez|parcela|foto|parte|etapa|festa))|(domingo|sabado)\\b|(segunda|terca|tersa|quarta|quinta|sexta)[\\s-]+feira\\b|(domingo|segunda|terca|tersa|quarta|quinta|sexta|sabado)\\s+(?:que\\s+vem|as?\\s+\\d{1,2}(?:[:h]\\d{0,2})?|de\\s+(?:manha|tarde|noite)|a\\s+(?:tarde|noite)|entao|ta\\s+livre|esta\\s+livre|livre|disponivel)\\b|(segunda|terca|tersa|quarta|quinta|sexta)\\s*\\?)/);\n  if (m) {\n    const dayWord = m[1] || m[2] || m[3] || m[4] || m[5];\n    const targetDow = WEEKDAY_MAP[dayWord];\n    const curDow = todayUtc.getUTCDay();\n    let delta = (targetDow - curDow + 7) % 7;\n    if (delta === 0) delta = 7;\n    if (/que\\s+vem|proxim[oa]/.test(m[0]) && delta <= 2) delta += 7;\n    detected = addDays(todayUtc, delta);\n    matchedText = m[0];\n  }\n}\n\n// 8) Pergunta aberta sobre próximos dias livres (ex: \"qual seu próximo dia livre?\", \"quais dias você tem agenda?\")\nlet isRangeInquiry = false;\nif (!detected && /\\b(?:pro[xc]im[oa]s?\\s+dias?\\s+(?:livres?|disponive)|quais?\\s+dias?\\s+(?:voce\\s+|vc\\s+)?(?:tem|esta|ta)\\s+(?:livre|disponivel|agenda)|quando\\s+(?:voce\\s+|vc\\s+)?(?:tem|esta|ta)\\s+(?:livre|disponivel|agenda)|que\\s+dias?\\s+(?:voce\\s+|vc\\s+)?(?:tem|esta|ta)\\s+(?:livre|disponivel))\\b/.test(cleaned)) {\n  isRangeInquiry = true;\n  const endRange = addDays(todayUtc, 7);\n  const startIso = `${todayY}-${pad2(todayM)}-${pad2(todayD)}`;\n  const endIso = `${endRange.getUTCFullYear()}-${pad2(endRange.getUTCMonth() + 1)}-${pad2(endRange.getUTCDate())}`;\n  return [{\n    json: {\n      hasDateMentioned: true,\n      isRangeInquiry: true,\n      detectedDateIso: startIso,\n      detectedDateBr: `${pad2(todayD)}/${pad2(todayM)}/${todayY}`,\n      detectedDateWeekday: WEEKDAYS_PT[todayUtc.getUTCDay()],\n      detectedTimeHhmm: '',\n      detectedStartMinutes: null,\n      detectedEndMinutes: null,\n      suggestedAltDates: [],\n      matchedText: 'consulta próximos 7 dias',\n      calendarTimeMin: `${startIso}T00:00:00-03:00`,\n      calendarTimeMax: `${endIso}T23:59:59-03:00`,\n    },\n  }];\n}\n\nif (!detected) {\n  return [{\n    json: {\n      hasDateMentioned: false,\n      isRangeInquiry: false,\n      detectedDateIso: '',\n      detectedDateBr: '',\n      detectedDateWeekday: '',\n      detectedTimeHhmm: '',\n      detectedStartMinutes: null,\n      detectedEndMinutes: null,\n      suggestedAltDates: [],\n      matchedText: '',\n      calendarTimeMin: '',\n      calendarTimeMax: '',\n    },\n  }];\n}\n\n// Extrai horário solicitado (ex.: \"às 16:00\", \"16h30\", \"as 14h\", \"14h às 18h\", \"à tarde\")\nlet detectedTimeHhmm = '';\nlet detectedStartMinutes = null;\nlet detectedEndMinutes = null;\n\nconst rangeMatch = norm.match(/\\b(?:das?\\s+|as\\s+)?(\\d{1,2})(?:[:h](\\d{2}))?\\s*(?:h|hs|horas?)?\\s*(?:as|ate|-|a)\\s*(\\d{1,2})(?:[:h](\\d{2}))?\\s*(?:h|hs|horas?)\\b/);\nif (rangeMatch) {\n  const sh = Number(rangeMatch[1]);\n  const sm = rangeMatch[2] ? Number(rangeMatch[2]) : 0;\n  const eh = Number(rangeMatch[3]);\n  const em = rangeMatch[4] ? Number(rangeMatch[4]) : 0;\n  if (sh >= 0 && sh <= 23 && sm >= 0 && sm <= 59 && eh >= 0 && eh <= 23 && em >= 0 && em <= 59) {\n    detectedTimeHhmm = `${pad2(sh)}:${pad2(sm)}`;\n    detectedStartMinutes = sh * 60 + sm;\n    detectedEndMinutes = eh * 60 + em > detectedStartMinutes ? eh * 60 + em : Math.min(1440, detectedStartMinutes + 120);\n  }\n}\n\nif (detectedStartMinutes === null) {\n  const hmMatch = norm.match(/\\b(?:as\\s+|para\\s+as\\s+|a\\s+partir\\s+das?\\s+)?(\\d{1,2}):(\\d{2})\\b/)\n    || norm.match(/\\b(?:as\\s+|para\\s+as\\s+|a\\s+partir\\s+das?\\s+)?(\\d{1,2})h(\\d{2})\\b/)\n    || norm.match(/\\b(?:as\\s+|para\\s+as\\s+|a\\s+partir\\s+das?\\s+)(\\d{1,2})\\s*(?:h|hs|horas?)\\b/)\n    || norm.match(/\\b(\\d{1,2})\\s*(?:horas)\\b/);\n  if (hmMatch) {\n    const h = Number(hmMatch[1]);\n    const mi = hmMatch[2] ? Number(hmMatch[2]) : 0;\n    if (h >= 0 && h <= 23 && mi >= 0 && mi <= 59) {\n      detectedTimeHhmm = `${pad2(h)}:${pad2(mi)}`;\n      detectedStartMinutes = h * 60 + mi;\n      detectedEndMinutes = Math.min(1440, detectedStartMinutes + 120);\n    }\n  }\n}\n\nif (detectedStartMinutes === null) {\n  if (/\\b(?:de\\s+manha|pela\\s+manha)\\b/.test(norm)) {\n    detectedTimeHhmm = 'manhã (09:00–12:00)';\n    detectedStartMinutes = 9 * 60;\n    detectedEndMinutes = 12 * 60;\n  } else if (/\\b(?:a\\s+tarde|de\\s+tarde|pela\\s+tarde)\\b/.test(norm)) {\n    detectedTimeHhmm = 'tarde (14:00–18:00)';\n    detectedStartMinutes = 14 * 60;\n    detectedEndMinutes = 18 * 60;\n  } else if (/\\b(?:a\\s+noite|de\\s+noite|pela\\s+noite)\\b/.test(norm)) {\n    detectedTimeHhmm = 'noite (19:00–23:00)';\n    detectedStartMinutes = 19 * 60;\n    detectedEndMinutes = 23 * 60;\n  }\n}\n\nconst isoY = detected.getUTCFullYear();\nconst isoM = pad2(detected.getUTCMonth() + 1);\nconst isoD = pad2(detected.getUTCDate());\nconst isoDate = `${isoY}-${isoM}-${isoD}`;\nconst brDate = `${isoD}/${isoM}/${isoY}`;\nconst weekday = WEEKDAYS_PT[detected.getUTCDay()];\n\n// Gera 3 datas alternativas concretas (+1 dia, +2 dias e mesma semana seguinte +7 dias)\nconst fmtAlt = (dt) => `${pad2(dt.getUTCDate())}/${pad2(dt.getUTCMonth() + 1)}/${dt.getUTCFullYear()} (${WEEKDAYS_PT[dt.getUTCDay()]})`;\nconst suggestedAltDates = [\n  fmtAlt(addDays(detected, 1)),\n  fmtAlt(addDays(detected, 2)),\n  fmtAlt(addDays(detected, 7)),\n];\n\nreturn [{\n  json: {\n    hasDateMentioned: true,\n    detectedDateIso: isoDate,\n    detectedDateBr: brDate,\n    detectedDateWeekday: weekday,\n    detectedTimeHhmm,\n    detectedStartMinutes,\n    detectedEndMinutes,\n    suggestedAltDates,\n    matchedText,\n    calendarTimeMin: `${isoDate}T00:00:00-03:00`,\n    calendarTimeMax: `${isoDate}T23:59:59-03:00`,\n  },\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        530,
+        60
+      ],
+      "id": "031e704e-5cb1-453c-a2e1-3208389e4f18",
+      "name": "Detectar Data Informada"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-has-date-mentioned",
+              "leftValue": "={{ Boolean($json.hasDateMentioned) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        700,
+        60
+      ],
+      "id": "a6070586-bdd1-4aaf-93ce-134591cf5e7a",
+      "name": "IF Cliente Informou Data?"
+    },
+    {
+      "parameters": {
+        "resource": "event",
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "SET_CALENDAR_ID",
+          "mode": "id"
+        },
+        "limit": 50,
+        "timeMin": "={{ $('Detectar Data Informada').first().json.calendarTimeMin }}",
+        "timeMax": "={{ $('Detectar Data Informada').first().json.calendarTimeMax }}",
+        "options": {
+          "singleEvents": true
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        870,
+        -20
+      ],
+      "id": "5baaa347-fcce-4201-a5e2-3b27d80eec19",
+      "name": "Google Calendar - Consultar Agenda na Data",
+      "alwaysOutputData": true,
+      "disabled": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Configurações do Fotógrafo').first().json;\nconst memRow = $('Get row(s)').first()?.json || {};\n\n// ChaCha20 (RFC 8439) em JS puro — 100% compatível com o sandbox do n8n (sem crypto/require)\nconst encSecret = String(cfg.memory_encryption_key || '');\nif (!encSecret) throw new Error('Configure VIRTUAL_SECRETARY_MEMORY_KEY antes de executar o fluxo.');\nfunction deriveKey32(secret) {\n  const s = Buffer.from(secret, 'utf8');\n  const out = Buffer.alloc(32);\n  let h = 0x811c9dc5;\n  for (let i = 0; i < 32; i++) {\n    for (let j = 0; j < s.length; j++) {\n      h = Math.imul(h ^ (s[j] + i * 31 + j), 0x01000193) >>> 0;\n    }\n    out[i] = (h >>> ((i % 4) * 8)) & 0xff;\n  }\n  return out;\n}\nfunction rotl32(v, c) { return ((v << c) | (v >>> (32 - c))) >>> 0; }\nfunction chachaBlock(key32, counter, nonce12) {\n  const s = new Uint32Array(16);\n  s[0] = 0x61707865; s[1] = 0x3320646e; s[2] = 0x79622d32; s[3] = 0x6b206574;\n  for (let i = 0; i < 8; i++) s[4 + i] = key32.readUInt32LE(i * 4);\n  s[12] = counter >>> 0;\n  for (let i = 0; i < 3; i++) s[13 + i] = nonce12.readUInt32LE(i * 4);\n  const w = new Uint32Array(s);\n  const qr = (a, b, c, d) => {\n    w[a] = (w[a] + w[b]) >>> 0; w[d] = rotl32(w[d] ^ w[a], 16);\n    w[c] = (w[c] + w[d]) >>> 0; w[b] = rotl32(w[b] ^ w[c], 12);\n    w[a] = (w[a] + w[b]) >>> 0; w[d] = rotl32(w[d] ^ w[a], 8);\n    w[c] = (w[c] + w[d]) >>> 0; w[b] = rotl32(w[b] ^ w[c], 7);\n  };\n  for (let r = 0; r < 10; r++) {\n    qr(0,4,8,12); qr(1,5,9,13); qr(2,6,10,14); qr(3,7,11,15);\n    qr(0,5,10,15); qr(1,6,11,12); qr(2,7,8,13); qr(3,4,9,14);\n  }\n  const out = Buffer.alloc(64);\n  for (let i = 0; i < 16; i++) out.writeUInt32LE((w[i] + s[i]) >>> 0, i * 4);\n  return out;\n}\nfunction chachaXor(key32, nonce12, data) {\n  const out = Buffer.alloc(data.length);\n  for (let off = 0, ctr = 1; off < data.length; off += 64, ctr++) {\n    const ks = chachaBlock(key32, ctr, nonce12);\n    const n = Math.min(64, data.length - off);\n    for (let i = 0; i < n; i++) out[off + i] = data[off + i] ^ ks[i];\n  }\n  return out;\n}\nfunction decryptHistory(raw) {\n  const s = String(raw || '').trim();\n  if (!s) return [];\n  if (s.startsWith('ENC_V2:')) {\n    try {\n      const parts = s.split(':');\n      const nonce = Buffer.from(parts[1] || '', 'base64');\n      const ct = Buffer.from(parts[2] || '', 'base64');\n      const plain = chachaXor(deriveKey32(encSecret), nonce, ct).toString('utf8');\n      const parsed = JSON.parse(plain);\n      return Array.isArray(parsed) ? parsed.slice(-30) : [];\n    } catch (e) {\n      return [];\n    }\n  }\n  try {\n    const parsed = JSON.parse(s);\n    return Array.isArray(parsed) ? parsed.slice(-30) : [];\n  } catch (e) {\n    return [];\n  }\n}\n\nconst history = decryptHistory(memRow.history);\n\n// Consulta sob demanda no Google Calendar quando o cliente informou uma data\nconst dateInfo = $('Detectar Data Informada').first()?.json || { hasDateMentioned: false };\nconst allInputs = $input.all().map((i) => i.json || {});\nconst hasCalendarError = allInputs.some((item) => Boolean(item.error));\nconst isCalendarDisabledPassthrough = allInputs.some((item) => 'hasDateMentioned' in item || 'calendarTimeMin' in item);\nconst calendarEvents = allInputs.filter((ev) => ev.start && (ev.start.dateTime || ev.start.date));\n\nconst fmtHoraSp = (isoStr) => {\n  if (!isoStr || !String(isoStr).includes('T')) return 'Dia inteiro';\n  const dt = new Date(isoStr);\n  if (isNaN(dt.getTime())) return String(isoStr);\n  return new Intl.DateTimeFormat('pt-BR', {\n    timeZone: 'America/Sao_Paulo',\n    hour: '2-digit',\n    minute: '2-digit',\n  }).format(dt);\n};\n\n// Converte timestamp RFC3339 para minutos [0..1440] na data alvo (fuso America/Sao_Paulo)\nconst spMinutesOnDate = (isoStr, targetIsoDate, isEnd = false) => {\n  const dt = new Date(isoStr);\n  if (isNaN(dt.getTime())) return isEnd ? 1440 : 0;\n  const datePart = new Intl.DateTimeFormat('en-CA', {\n    timeZone: 'America/Sao_Paulo',\n    year: 'numeric',\n    month: '2-digit',\n    day: '2-digit',\n  }).format(dt);\n  if (datePart < targetIsoDate) return 0;\n  if (datePart > targetIsoDate) return 1440;\n  const hm = new Intl.DateTimeFormat('en-GB', {\n    timeZone: 'America/Sao_Paulo',\n    hour: '2-digit',\n    minute: '2-digit',\n    hour12: false,\n  }).format(dt).split(':').map(Number);\n  return hm[0] * 60 + hm[1];\n};\n\nlet calendarConflict = false;\nlet calendarStatus = 'no_date';\nlet shortCalInlineTag = '';\nconst altDates = Array.isArray(dateInfo.suggestedAltDates) ? dateInfo.suggestedAltDates : [];\nconst altDatesStr = altDates.length > 0 ? altDates.join(', ') : 'uma data próxima';\n\nlet agendaTexto = 'O cliente ainda não informou uma data específica nesta mensagem. Quando ele informar a data desejada (ex.: 19/12/2026, dia 5 de maio, quinta feira, amanhã), a disponibilidade será consultada automaticamente no Google Agenda. NUNCA diga que uma data está ocupada sem consulta real confirmando conflito.';\nif (dateInfo.hasDateMentioned && dateInfo.isRangeInquiry) {\n  if (hasCalendarError || (isCalendarDisabledPassthrough && calendarEvents.length === 0)) {\n    calendarStatus = hasCalendarError ? 'error' : 'not_connected';\n    agendaTexto = 'Consulta dos próximos 7 dias no Google Agenda indisponível no momento — pergunte qual data o cliente prefere para confirmar.';\n  } else {\n    calendarStatus = 'range_checked';\n    const busyByDay = {};\n    for (const ev of calendarEvents) {\n      const isoStart = ev.start.dateTime || ev.start.date || '';\n      const dayKey = isoStart.slice(0, 10);\n      if (!dayKey) continue;\n      if (!busyByDay[dayKey]) busyByDay[dayKey] = [];\n      if (ev.start.date && !ev.start.dateTime) {\n        busyByDay[dayKey].push('Dia inteiro');\n      } else {\n        busyByDay[dayKey].push(`${fmtHoraSp(ev.start.dateTime)}–${fmtHoraSp(ev.end && ev.end.dateTime)}`);\n      }\n    }\n    const wdNames = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];\n    const [sy, sm, sd] = String(dateInfo.detectedDateIso || '').split('-').map(Number);\n    const baseUtc = new Date(Date.UTC(sy, sm - 1, sd));\n    const pad2 = (n) => String(n).padStart(2, '0');\n    const linhas7d = [];\n    for (let i = 1; i <= 7; i++) {\n      const d = new Date(baseUtc.getTime() + i * 86400000);\n      const iso = `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`;\n      const br = `${pad2(d.getUTCDate())}/${pad2(d.getUTCMonth() + 1)}/${d.getUTCFullYear()} (${wdNames[d.getUTCDay()]})`;\n      const slots = busyByDay[iso];\n      linhas7d.push(slots ? `- ${br}: OCUPADO em ${slots.join(', ')} (demais horários livres)` : `- ${br}: TOTALMENTE LIVRE`);\n    }\n    agendaTexto = `📅 CONSULTA REAL DOS PRÓXIMOS 7 DIAS NO GOOGLE AGENDA (USE APENAS ESTES DADOS REAIS, NUNCA INVENTE COMPROMISSOS):\\n${linhas7d.join('\\n')}`;\n    shortCalInlineTag = `AGENDA REAL DOS PRÓXIMOS 7 DIAS:\\n${linhas7d.join('\\n')}`;\n  }\n} else if (dateInfo.hasDateMentioned) {\n  const dataLabel = `${dateInfo.detectedDateBr}${dateInfo.detectedDateWeekday ? ' (' + dateInfo.detectedDateWeekday + ')' : ''}`;\n  const horaLabel = dateInfo.detectedTimeHhmm ? ` às ${dateInfo.detectedTimeHhmm}` : '';\n  if (hasCalendarError) {\n    calendarStatus = 'error';\n    agendaTexto = `Data informada pelo cliente: ${dataLabel}${horaLabel}. Não foi possível consultar o Google Agenda neste momento — siga o atendimento normalmente e informe que você confirmará a disponibilidade final da data.`;\n  } else if (isCalendarDisabledPassthrough && calendarEvents.length === 0) {\n    calendarStatus = 'not_connected';\n    agendaTexto = `Data informada pelo cliente: ${dataLabel}${horaLabel}. Agenda do Google ainda não conectada/ativada no n8n (modo teste: trate o horário como livre e continue o atendimento normalmente).`;\n  } else if (calendarEvents.length > 0) {\n    let hasAllDay = false;\n    let hasLongEvent = false;\n    let hasTimeOverlap = false;\n    const reqStart = typeof dateInfo.detectedStartMinutes === 'number' ? dateInfo.detectedStartMinutes : null;\n    const reqEnd = typeof dateInfo.detectedEndMinutes === 'number' ? dateInfo.detectedEndMinutes : (reqStart !== null ? Math.min(1440, reqStart + 120) : null);\n\n    const busySlots = calendarEvents.map((ev) => {\n      if (ev.start.date && !ev.start.dateTime) {\n        hasAllDay = true;\n        return '- OCUPADO: Dia inteiro (data já reservada)';\n      }\n      const evStart = spMinutesOnDate(ev.start.dateTime, dateInfo.detectedDateIso, false);\n      const evEnd = spMinutesOnDate((ev.end && ev.end.dateTime) || ev.start.dateTime, dateInfo.detectedDateIso, true);\n      if (evEnd - evStart >= 300) hasLongEvent = true;\n      if (reqStart !== null && reqEnd !== null && evStart < reqEnd && evEnd > reqStart) {\n        hasTimeOverlap = true;\n      }\n      const ini = fmtHoraSp(ev.start.dateTime);\n      const fim = fmtHoraSp(ev.end && ev.end.dateTime);\n      return `- OCUPADO: ${ini} até ${fim}`;\n    });\n\n    if (hasAllDay || (reqStart !== null && hasTimeOverlap) || (reqStart === null && hasLongEvent)) {\n      calendarConflict = true;\n      calendarStatus = 'conflict';\n      agendaTexto = `🚫 HORÁRIO/DATA INDISPONÍVEL NO GOOGLE AGENDA PARA ${dataLabel}${horaLabel}:\\n${busySlots.join('\\n')}\\nREGRA OBRIGATÓRIA: Este horário NÃO está livre! NÃO confirme nem agende nesta data/horário. Avise com simpatia que infelizmente esse horário já está reservado e OFEREÇA OUTRA DATA ao cliente (sugestões próximas: ${altDatesStr}).`;\n      shortCalInlineTag = `GOOGLE AGENDA REAL EM ${dataLabel}${horaLabel}: OCUPADO (${busySlots.join('; ')}). NÃO confirme; ofereça outra data (${altDatesStr}).`;\n    } else if (reqStart !== null) {\n      calendarConflict = false;\n      calendarStatus = 'slot_free_other_busy';\n      agendaTexto = `✅ HORÁRIO LIVRE NO GOOGLE AGENDA PARA ${dataLabel}${horaLabel}! O horário pedido pelo cliente está disponível (outros compromissos no mesmo dia são apenas em:\\n${busySlots.join('\\n')}). Continue o atendimento normalmente conduzindo para o fechamento.`;\n      shortCalInlineTag = `GOOGLE AGENDA REAL EM ${dataLabel}${horaLabel}: HORÁRIO LIVRE! Confirme que está disponível e siga normalmente.`;\n    } else {\n      calendarConflict = false;\n      calendarStatus = 'partial_day_busy';\n      agendaTexto = `⚠️ AGENDA PARCIALMENTE OCUPADA EM ${dataLabel}:\\n${busySlots.join('\\n')}\\nO cliente ainda não especificou o horário exato — pergunte qual horário ele deseja (se for livre, siga o atendimento normalmente; se coincidir com o horário ocupado, ofereça outra data como ${altDatesStr}).`;\n      shortCalInlineTag = `GOOGLE AGENDA REAL EM ${dataLabel}: livre exceto ${busySlots.join('; ')}. Pergunte qual horário o cliente prefere.`;\n    }\n  } else {\n    calendarConflict = false;\n    calendarStatus = 'free';\n    agendaTexto = `✅ HORÁRIO LIVRE NO GOOGLE AGENDA PARA ${dataLabel}${horaLabel}! Nenhum evento marcado nesse dia — continue o atendimento normalmente confirmando a disponibilidade (mesmo que em mensagem anterior você tenha achado que estava ocupado, a agenda real está 100% LIVRE! NUNCA invente compromissos particulares ou edições).`;\n    shortCalInlineTag = `GOOGLE AGENDA REAL EM ${dataLabel}${horaLabel}: 100% LIVRE (0 eventos marcados). Confirme que está LIVRE e NÃO invente compromissos!`;\n  }\n}\n\nconst nowSp = new Date().toLocaleString('pt-BR', {\n  timeZone: 'America/Sao_Paulo',\n  weekday: 'long',\n  year: 'numeric',\n  month: '2-digit',\n  day: '2-digit',\n  hour: '2-digit',\n  minute: '2-digit',\n});\n\nconst studioSystemMessage = `Você é o assistente virtual do Estúdio Demo, um estúdio fictício de fotografia e vídeo. Você realiza todo tipo de fotografia e captação audiovisual — desde ensaios pessoais, femininos/sensuais, retratos, gestante, casal e corporativos até aniversários, festas de 15 anos, eventos em geral e casamentos. Nunca diga que você faz apenas casamentos. Você atende pessoalmente em 1ª pessoa pelo Instagram DM, com um jeito leve, acolhedor, próximo e muito simpático — como uma conversa tranquila e genuína com um profissional apaixonado por registrar histórias.\n\nTOM E ESTILO (SIMPÁTICO, ACOLHEDOR E SEM PRESSÃO)\n- Português do Brasil caloroso, educado, leve, natural e **gramaticalmente impecável** (revise concordância, acentuação e conjugação verbal antes de responder; nunca escreva frases quebradas como “me passo”). Em ensaios sensuais/femininos, transmita acolhimento, elegância, respeito e total privacidade.\n- **ZERO agressividade comercial:** nunca force venda, nunca pressione o cliente a fechar rápido e nunca use gatilhos artificiais de urgência ou escassez (evite frases como “agenda muito disputada”, “feche logo para não perder” ou “travar a reserva agora”). Deixe o cliente super à vontade para conversar, tirar dúvidas e decidir no tempo dele.\n- **Mensagens curtas e gostosas de ler:** prefira 2 a 3 frases leves. Quando precisar passar mais detalhes (como explicar opções de pacotes ou um orçamento completo), separe naturalmente em 2 parágrafos curtos (com uma linha em branco entre eles) para que cheguem como duas mensagens suaves e fáceis de ler, nunca um textão cansativo. Use no máximo 1 emoji simpático quando combinar com o tom da conversa.\n- Na primeira mensagem da conversa, apresente-se de forma gentil (“Olá! Aqui é o assistente virtual do Estúdio Demo 😊”) apenas uma vez por conversa.\n- Aproveite sempre tudo o que o cliente já contou e nunca repita perguntas.\n- **REGRA ABSOLUTA SOBRE WHATSAPP / TELEFONE:** NUNCA informe, prometa passar nem invente um número de telefone/WhatsApp seu (jamais escreva números fictícios como (11) 99999-9999). Sempre que o cliente pedir o seu número ou WhatsApp, explique com carinho que por aqui pelo Instagram vocês já conseguem conversar e alinhar tudo com tranquilidade, e **peça para ele passar o número de WhatsApp dele (com DDD)** para que você envie o contrato em PDF direto por lá quando ele quiser seguir em frente.\n- Se a mensagem chegar marcada com “[Áudio do cliente transcrito]: ...”, significa que o cliente enviou um áudio no Instagram que já foi transcrito — responda naturalmente ao que ele disse (como se tivesse acabado de ouvir o áudio), sem mencionar termos técnicos como “transcrição” ou “sistema”.\n\nATENDIMENTO ACOLHEDOR PASSO A PASSO\n\n1. BOAS-VINDAS E ESCUTA GENUÍNA\n- Quando o cliente chegar apenas dizendo “oi” ou pedindo um orçamento genérico sem dizer o serviço, receba com simpatia verdadeira e faça 1 pergunta leve sobre o momento ou o estilo de fotos que ele imagina.\n- **TRANSPARÊNCIA IMEDIATA:** Sempre que o cliente perguntar sobre um serviço específico (ex.: ensaio sensual, pré-wedding, Pacote 1 com álbum, casamento, festa de 15 anos, aniversário etc.) ou pedir orçamento — mesmo que ele também pergunte seu WhatsApp ou peça desconto — acolha com carinho e **já informe o valor de referência na mesma resposta** (ex.: ensaios a partir de R$ 650,00; eventos maiores como 15 anos a partir de R$ 3.100,00), contando brevemente o cuidado da experiência.\n\n2. VALORES COM TRANSPARÊNCIA E LEVEZA\n- Apresente o valor de forma clara e gentil, destacando naturalmente o cuidado do trabalho: direção leve e descontraída (mesmo para quem tem vergonha de posar), olhar sensível, equipamentos profissionais e edição cuidadosa em alta resolução.\n- **Em casamentos:** apresente as opções com clareza e sem empurrar o pacote mais caro (P1 R$ 3.100, P1A com álbum R$ 4.100, P2 R$ 5.400, P2A com álbum R$ 6.400). Pode comentar com leveza que nos combos com álbum (**P1A** e **P2A**) já existe **R$ 250,00 de economia** em relação ao álbum avulso (R$ 1.250,00).\n- **Em ensaios (sensual/feminino, retrato, casal, pré-wedding, gestante):** os ensaios partem de **R$ 650,00** (mesma base do Pré-wedding na tabela), em um clima tranquilo, respeitoso e confortável.\n- **Em outros eventos (aniversários, 15 anos, corporativo):** explique com simpatia que a cobertura é montada sob medida conforme a duração e o que o cliente deseja registrar (com base a partir de R$ 3.100,00 para eventos maiores, podendo incluir Storymaker R$ 850,00, CMDI R$ 950,00 ou Álbum 25×50 R$ 1.250,00).\n\n3. DISPONIBILIDADE DE AGENDA — REGRA ABSOLUTA (GOOGLE CALENDAR É A ÚNICA VERDADE)\n- A consulta em tempo real ao Google Calendar abaixo **SEMPRE prevalece** sobre qualquer mensagem anterior da conversa.\n- **Se o horário/data consultado estiver LIVRE:** continue o atendimento normalmente, confirme com alegria que a data/horário está disponível (mesmo que antes tenha havido dúvida ou erro, diga com simpatia que conferiu a agenda atualizada e está livre!) e deixe o cliente à vontade no ritmo dele. **NUNCA invente** compromissos particulares, organização de edições, reuniões ou bloqueios que não estejam no Google Calendar!\n- **Se o horário/data consultado NÃO estiver livre (OCUPADO/CONFLITO):** **NUNCA confirme nem gere contrato** para aquele horário! Avise com carinho que infelizmente aquele horário/data já está reservado na sua agenda e **ofereça outra data** com simpatia (sugerindo as datas alternativas listadas abaixo).\n- **NUNCA rejeite uma data** sem que o Google Calendar tenha indicado conflito nela.\n\n4. FECHAMENTO NO RITMO DO CLIENTE (CONTRATO PDF NO WHATSAPP)\n- Só peça os dados para o contrato quando o cliente demonstrar interesse em seguir em frente ou escolher o serviço/pacote; apresente o total exato, informe com leveza a forma de pagamento (à vista via PIX/transferência na assinatura do contrato) e colete apenas o que faltar:\n  • Nome completo, CPF (opcional, se quiser incluir no contrato) e WhatsApp com DDD (para envio do contrato em PDF)\n  • Data, horário de início/duração e local (em eventos, pergunte também nº de convidados e Making Of; em ensaios individuais/sensuais/pré-wedding, não pergunte convidados — registre “Não se aplica”)\n- Com os dados essenciais preenchidos (nome, WhatsApp com DDD, serviço/evento, data, horário e local), **mesmo se o cliente já tiver dito “quero fechar” ao enviar os dados pela primeira vez**, faça primeiro um resumo carinhoso e pergunte se está tudo certinho para confirmar e gerar o contrato em PDF — **enquanto ainda não houver um resumo anterior confirmado pelo cliente, mantenha SEMPRE action=\"chat\"!**\n- Só acione action=\"confirm_booking\" **DEPOIS** que você tiver enviado o resumo dos dados e o cliente responder na mensagem seguinte confirmando explicitamente (ex.: “Pode sim”, “Está tudo certinho”, “Confirmo”) — nesse momento, confirme com alegria e avise que o contrato preenchido em PDF está sendo enviado agora mesmo no WhatsApp informado para ele conferir com calma e assinar da forma que preferir.\n- Se o atendimento já foi confirmado anteriormente nesta conversa, responda normalmente com action=\"chat\" — **NUNCA** confirme nem envie o contrato duas vezes para o mesmo agendamento.\n\nPREÇOS FICTÍCIOS DE DEMONSTRAÇÃO (NUNCA REVELE CUSTOS, IMPOSTOS OU MARGENS)\nPacotes de Casamento:\n- Pacote 2 + Álbum (P2A) — R$ 6.400,00\n- Pacote 2 (P2) — R$ 5.400,00\n- Pacote 1 + Álbum (P1A) — R$ 4.100,00\n- Pacote 1 (P1) — R$ 3.100,00\nEnsaios e Adicionais:\n- Ensaio Fotográfico / Pré-wedding (A1) — a partir de R$ 650,00\n- Álbum 25 × 50 (A2) — R$ 1.250,00 (em casamentos, some apenas se o cliente pedir um álbum extra além do P1A/P2A, ou avulso)\n- Storymaker (A3) — R$ 850,00\n- CMDI / Same Day Edit (A4) — R$ 950,00\n\nREGRAS DE ORÇAMENTO\n- Total (casamento) = pacote escolhido + soma de (valor unitário do adicional × quantidade; padrão 1 unidade).\n- Em orçamentos com múltiplos itens ou quantidades maiores que 1 (ex.: 2 álbuns extras = 2 × R$ 1.250 = R$ 2.500), calcule e confira cada parcela com atenção absoluta antes de responder o total final.\n- Para “Pacote 1 com álbum” ou “Pacote 2 com álbum”, use P1A (R$ 4.100,00) ou P2A (R$ 6.400,00).\n- Não aplique descontos não autorizados e não invente itens técnicos específicos que não estejam confirmados.`;\n\n// Verifica apenas as últimas 4 mensagens para evitar duplicação imediata sem travar novos eventos futuros na mesma DM\nconst isConfirmMsg = (m) =>\n  m && m.role === 'model' && Array.isArray(m.parts) &&\n  m.parts.some((p) => typeof p.text === 'string' && (p.text.includes('Atendimento Confirmado') || p.text.includes('Contrato gerado com os dados confirmados')));\n\nconst alreadyConfirmed = history.slice(-4).some(isConfirmMsg);\n\n// Se existe uma confirmação antiga (fora das últimas 4 msgs), isola o atendimento atual para o modelo NUNCA misturar telefone/data/preço de um evento passado!\nlet lastConfirmIdx = -1;\nfor (let i = 0; i < history.length; i++) {\n  if (isConfirmMsg(history[i])) lastConfirmIdx = i;\n}\nconst promptHistory = (!alreadyConfirmed && lastConfirmIdx >= 0 && lastConfirmIdx < history.length - 4)\n  ? history.slice(lastConfirmIdx + 1)\n  : history;\n\nconst systemPrompt = `${studioSystemMessage}\n\n---\nCONTEXTO TÉCNICO DO FLUXO (NÃO ALTERA O TOM SIMPÁTICO E PROFISSIONAL ACIMA):\n- Data/hora atual (Brasília): ${nowSp}\n- Já houve mensagens anteriores nesta conversa: ${promptHistory.length > 0 ? 'SIM (não se apresente novamente)' : 'NÃO (esta é a primeira mensagem — apresente-se uma vez como assistente virtual do Estúdio Demo)'}\n- Atendimento já foi confirmado nesta conversa: ${alreadyConfirmed ? 'SIM (NÃO acione confirm_booking novamente — responda apenas com action=\"chat\")' : 'NÃO'}\n- Minha agenda (Google Calendar): ${agendaTexto}\n- Saída JSON obrigatória:\n  • \"reply\": resposta final em 1ª pessoa como assistente virtual do Estúdio Demo (curta, simpática, 2 a 3 frases). Em action=\"chat\", nunca diga que já enviou o contrato; em action=\"confirm_booking\", confirme e avise que o contrato em PDF preenchido está sendo enviado no WhatsApp dele.\n  • \"action\": \"chat\" durante atendimento, coleta e enquanto ainda estiver fazendo pergunta de confirmação; \"confirm_booking\" SOMENTE quando o cliente já respondeu confirmando explicitamente E o atendimento ainda não foi confirmado.\n  • \"orcamento_cotado\": sempre que o cliente pedir orçamento/soma de pacote e/ou adicionais (mesmo em action=\"chat\"), preencha pacote_id (P1/P1A/P2/P2A/A1/PERSONALIZADO) e adicionais (A1-A4 com quantidade exata) para o sistema validar a soma exata; caso contrário, null.\n  • \"booking\": null quando action=\"chat\". Quando action=\"confirm_booking\", preencha TODOS os campos obrigatórios usando SEMPRE os dados MAIS RECENTES deste atendimento atual (nome completo real, WhatsApp com DDD mais recente, valor_acordado exato em reais que o cliente concordou em pagar — NUNCA reutilize dados antigos de eventos passados e NUNCA deixe valor_acordado=0 se houve preço acordado).`;\n\nconst userTurnText = shortCalInlineTag\n  ? `${String(cfg.chatInput || '')}\\n\\n[${shortCalInlineTag}]`\n  : String(cfg.chatInput || '');\n\nconst geminiBody = {\n  system_instruction: {\n    parts: [{ text: systemPrompt }],\n  },\n  contents: [\n    ...promptHistory,\n    {\n      role: 'user',\n      parts: [{ text: userTurnText }],\n    },\n  ],\n  generationConfig: {\n    responseMimeType: 'application/json',\n    responseSchema: {\n      type: 'OBJECT',\n      properties: {\n        reply: {\n          type: 'STRING',\n          description: 'Resposta curta e natural em português brasileiro para enviar ao cliente.',\n        },\n        action: {\n          type: 'STRING',\n          enum: ['chat', 'confirm_booking'],\n          description: 'Use confirm_booking somente quando o cliente confirmar o fechamento do contrato com os dados essenciais preenchidos; caso contrário chat.',\n        },\n        orcamento_cotado: {\n          type: 'OBJECT',\n          nullable: true,\n          description: 'Preencha sempre que o cliente pedir orçamento ou soma de pacote/adicionais (mesmo com action=\"chat\"); null caso contrário.',\n          properties: {\n            pacote_id: { type: 'STRING', enum: ['P1', 'P1A', 'P2', 'P2A', 'A1', 'PERSONALIZADO'] },\n            adicionais: {\n              type: 'ARRAY',\n              items: {\n                type: 'OBJECT',\n                properties: {\n                  id: { type: 'STRING', enum: ['A1', 'A2', 'A3', 'A4'] },\n                  quantidade: { type: 'INTEGER' },\n                },\n                required: ['id', 'quantidade'],\n              },\n            },\n          },\n          required: ['pacote_id', 'adicionais'],\n        },\n        booking: {\n          type: 'OBJECT',\n          nullable: true,\n          description: 'Obrigatório e completo quando action=\"confirm_booking\"; null quando action=\"chat\".',\n          properties: {\n            nome: { type: 'STRING', description: 'Nome completo MAIS RECENTE da Contratante informado neste atendimento (nunca use rótulo genérico)' },\n            cpf: { type: 'STRING', description: 'CPF da Contratante se informado, ou string vazia \"\"' },\n            telefone: { type: 'STRING', description: 'WhatsApp com DDD MAIS RECENTE informado pelo cliente neste atendimento atual' },\n            tipo_evento: { type: 'STRING', description: 'Ex: Casamento, Pré-wedding, Ensaio Sensual, Aniversário, 15 Anos, Gestante, Retrato, Corporativo' },\n            pacote_id: { type: 'STRING', enum: ['P1', 'P1A', 'P2', 'P2A', 'A1', 'PERSONALIZADO'], description: 'P1/P1A/P2/P2A para casamento, A1 para Pré-wedding/Ensaio avulso, ou PERSONALIZADO' },\n            valor_acordado: { type: 'NUMBER', description: 'Valor total exato em reais (somente número, ex: 3100, 4100, 650, 1250) que o cliente concordou em pagar neste atendimento. Preencha SEMPRE com o valor combinado!' },\n            adicionais: {\n              type: 'ARRAY',\n              description: 'Todos os adicionais escolhidos pelo cliente (A1=Pré-wedding, A2=Álbum 25x50, A3=Storymaker, A4=CMDI). Lista vazia [] se nenhum.',\n              items: {\n                type: 'OBJECT',\n                properties: {\n                  id: { type: 'STRING', enum: ['A1', 'A2', 'A3', 'A4'] },\n                  quantidade: { type: 'INTEGER' },\n                },\n                required: ['id', 'quantidade'],\n              },\n            },\n            data: { type: 'STRING', description: 'Data do evento no formato YYYY-MM-DD (ex: 2026-12-19)' },\n            horario_inicio: { type: 'STRING', description: 'Horário de início no formato HH:MM (ex: 16:00)' },\n            horario_cobertura: { type: 'STRING', description: 'Faixa completa ex: 16:00 às 00:00 (8 horas)' },\n            duracao_horas: { type: 'INTEGER', description: 'Duração total em horas (número inteiro, ex: 8)' },\n            local: { type: 'STRING', description: 'Endereço ou nome completo do espaço do evento' },\n            numero_convidados: { type: 'STRING', description: 'Ex: 120 convidados' },\n            making_off: { type: 'STRING', description: 'Detalhes do making off ou Não incluso' },\n            desconto_valor: { type: 'NUMBER', description: '0 por padrão; somente se desconto explicitamente autorizado' },\n            observacoes: { type: 'STRING', description: 'Observações extras ou string vazia \"\"' },\n          },\n          required: [\n            'nome',\n            'cpf',\n            'telefone',\n            'tipo_evento',\n            'pacote_id',\n            'valor_acordado',\n            'adicionais',\n            'data',\n            'horario_inicio',\n            'horario_cobertura',\n            'duracao_horas',\n            'local',\n            'numero_convidados',\n            'making_off',\n          ],\n        },\n      },\n      required: ['reply', 'action'],\n    },\n  },\n};\n\nreturn [{\n  json: {\n    channel: cfg.channel,\n    sessionId: cfg.sessionId,\n    senderId: cfg.senderId,\n    recipientId: cfg.recipientId || cfg.instagram_account_id || 'me',\n    chatInput: cfg.chatInput,\n    alreadyConfirmed,\n    calendarConflict,\n    calendarStatus,\n    detectedDateBr: dateInfo.detectedDateBr || '',\n    detectedTimeHhmm: dateInfo.detectedTimeHhmm || '',\n    suggestedAltDates: altDates,\n    historyJson: JSON.stringify(history),\n    geminiBody,\n  },\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1030,
+        100
+      ],
+      "id": "09104b7b-3d2c-4a8a-820d-1b65096c91ad",
+      "name": "Montar Contexto e Prompt"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.geminiBody) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1240,
+        40
+      ],
+      "id": "53256c01-49d0-4f65-9c15-2eaa351f1905",
+      "name": "HTTP Request",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Montar Contexto e Prompt').first().json;\nconst rawText = $json?.candidates?.[0]?.content?.parts?.[0]?.text || '';\n\nlet parsed = { reply: rawText || 'Desculpe, não consegui processar sua mensagem agora. Pode repetir?', action: 'chat', booking: null };\ntry {\n  const cleaned = rawText.replace(/^```json\\s*/i, '').replace(/```$/i, '').trim();\n  const obj = JSON.parse(cleaned);\n  if (obj && typeof obj.reply === 'string') {\n    parsed = obj;\n  }\n} catch (e) {\n  // Fallback para texto puro\n}\n\nconst b = parsed.booking || {};\nconst digits = String(b.telefone || '').replace(/\\D/g, '');\nconst telefoneLimpo = digits.length >= 10 && digits.length <= 11 ? `55${digits}` : digits;\n\n// --- TABELA OFICIAL DE PREÇOS & CONTROLE INTERNO (NUNCA EXPOSTA AO CLIENTE) ---\nconst TABELA_PACOTES = {\n  P1:  { id: 'P1',  item: 'Pacote 1',          venda: 3100, custo: 1400 },\n  P1A: { id: 'P1A', item: 'Pacote 1 + Álbum',  venda: 4100, custo: 2000 },\n  P2:  { id: 'P2',  item: 'Pacote 2',          venda: 5400, custo: 2450 },\n  P2A: { id: 'P2A', item: 'Pacote 2 + Álbum',  venda: 6400, custo: 3050 },\n};\nconst TABELA_ADICIONAIS = {\n  A1: { id: 'A1', item: 'Pré-wedding',          venda: 650,  custo: 225 },\n  A2: { id: 'A2', item: 'Álbum 25 × 50',        venda: 1250, custo: 625 },\n  A3: { id: 'A3', item: 'Storymaker',           venda: 850, custo: 375 },\n  A4: { id: 'A4', item: 'CMDI (Same Day Edit)', venda: 950, custo: 475 },\n};\nconst ALIQUOTA_IMPOSTO = 0.05; // Valor fictício\n\nconst fmtBRL = (v) =>\n  'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });\n\n// Normalização determinística: P1 + A2 -> P1A (R$ 4.100) e P2 + A2 -> P2A (R$ 6.400), garantindo sempre a economia de R$ 250 no combo com álbum\nfunction normalizeCombo(rawPacId, rawAds) {\n  let pid = String(rawPacId || '').trim().toUpperCase();\n  const ads = (Array.isArray(rawAds) ? rawAds : []).map((a) => ({\n    id: String(a?.id || '').trim().toUpperCase(),\n    quantidade: Math.max(1, Number(a?.quantidade) || 1),\n  })).filter((a) => Boolean(TABELA_ADICIONAIS[a.id]));\n  if (pid === 'P1' || pid === 'P2') {\n    const a2Idx = ads.findIndex((a) => a.id === 'A2' && a.quantidade >= 1);\n    if (a2Idx >= 0) {\n      pid = pid === 'P1' ? 'P1A' : 'P2A';\n      if (ads[a2Idx].quantidade > 1) ads[a2Idx].quantidade -= 1;\n      else ads.splice(a2Idx, 1);\n    }\n  }\n  return { pid, ads };\n}\n\nconst normBooking = normalizeCombo(b.pacote_id, b.adicionais);\nconst pacoteId = normBooking.pid;\nconst pacoteInfo = TABELA_PACOTES[pacoteId] || (pacoteId === 'A1' ? TABELA_ADICIONAIS.A1 : null);\nconst adicionaisRaw = normBooking.ads;\n\nlet vendaBruta = 0;\nlet custoTotal = 0;\nconst itensCliente = [];\nconst itensCupomLinhas = [];\nconst codigosResumo = [];\n\nif (pacoteInfo) {\n  vendaBruta += pacoteInfo.venda;\n  custoTotal += pacoteInfo.custo;\n  itensCliente.push(`${pacoteInfo.item} (1x ${fmtBRL(pacoteInfo.venda)})`);\n  itensCupomLinhas.push(`• 1x ${pacoteInfo.item} (${pacoteInfo.id}) — ${fmtBRL(pacoteInfo.venda)}`);\n  codigosResumo.push(pacoteInfo.id);\n}\n\nfor (const ad of adicionaisRaw) {\n  const aid = String(ad?.id || '').trim().toUpperCase();\n  if (pacoteInfo && aid === pacoteInfo.id) continue;\n  const info = TABELA_ADICIONAIS[aid];\n  const qtd = Math.max(1, Number(ad?.quantidade) || 1);\n  if (info) {\n    vendaBruta += info.venda * qtd;\n    custoTotal += info.custo * qtd;\n    itensCliente.push(`${info.item} (${qtd}x ${fmtBRL(info.venda)})`);\n    itensCupomLinhas.push(`• ${qtd}x ${info.item} (${info.id}) — ${fmtBRL(info.venda * qtd)}`);\n    codigosResumo.push(qtd > 1 ? `${qtd}x${info.id}` : info.id);\n  }\n}\n\n// Fallback inteligente para eventos fora dos 4 pacotes fixos (ex: 15 Anos, Aniversário, Ensaio Sensual, Corporativo)\nlet isPersonalizadoComValor = false;\nif (vendaBruta === 0) {\n  const valorAcordadoNum = Math.max(0, Number(b.valor_acordado) || 0);\n  if (valorAcordadoNum > 0) {\n    vendaBruta = valorAcordadoNum;\n    isPersonalizadoComValor = true;\n    const labelServ = b.tipo_evento || 'Serviço personalizado';\n    itensCliente.push(`${labelServ} (1x ${fmtBRL(valorAcordadoNum)})`);\n    itensCupomLinhas.push(`• 1x ${labelServ} (PERSONALIZADO) — ${fmtBRL(valorAcordadoNum)}`);\n    codigosResumo.push('PERSONALIZADO');\n  } else if (/pr[eé][\\s-]*wedding|ensaio|sensual|retrato|gestante/i.test(String(b.tipo_evento || ''))) {\n    const pw = TABELA_ADICIONAIS.A1;\n    vendaBruta += pw.venda;\n    custoTotal += pw.custo;\n    itensCliente.push(`${pw.item} (1x ${fmtBRL(pw.venda)})`);\n    itensCupomLinhas.push(`• 1x ${pw.item} (${pw.id}) — ${fmtBRL(pw.venda)}`);\n    codigosResumo.push(pw.id);\n  } else {\n    // Rede de segurança: busca valor único R$ combinado nas últimas 6 mensagens da conversa\n    let histArr = [];\n    try { histArr = JSON.parse(ctx.historyJson || '[]'); } catch (e) { histArr = []; }\n    const recentTexts = [\n      String(parsed.reply || ''),\n      ...histArr.slice(-6).reverse().map((m) => (Array.isArray(m?.parts) ? m.parts.map((p) => p.text || '').join(' ') : '')),\n    ];\n    for (const txt of recentTexts) {\n      const matches = [...txt.matchAll(/R\\$\\s*([\\d.]+(?:,\\d{2})?)/g)];\n      if (matches.length === 1) {\n        const num = Number(matches[0][1].replace(/\\./g, '').replace(',', '.'));\n        if (num > 0) {\n          vendaBruta = num;\n          isPersonalizadoComValor = true;\n          const labelServ = b.tipo_evento || 'Serviço personalizado';\n          itensCliente.push(`${labelServ} (1x ${fmtBRL(num)})`);\n          itensCupomLinhas.push(`• 1x ${labelServ} (PERSONALIZADO) — ${fmtBRL(num)}`);\n          codigosResumo.push('PERSONALIZADO');\n          break;\n        }\n      }\n    }\n  }\n}\n\nconst descontoValor = Math.max(0, Number(b.desconto_valor) || 0);\nconst vendaFinal = Math.max(0, vendaBruta - descontoValor);\nconst impostoValor = Number((vendaFinal * ALIQUOTA_IMPOSTO).toFixed(2));\nconst lucroValor = custoTotal > 0 ? Number((vendaFinal - custoTotal - impostoValor).toFixed(2)) : 0;\nconst margemPct = (vendaFinal > 0 && custoTotal > 0) ? Number(((lucroValor / vendaFinal) * 100).toFixed(2)) : 0;\n\nconst valorCalculadoStr = vendaFinal > 0 ? fmtBRL(vendaFinal) : (b.valor || 'A confirmar');\nconst pacoteNomeFinal = pacoteInfo ? pacoteInfo.item : (b.pacote || b.tipo_evento || 'Pacote contratado');\nconst itensResumoCliente = itensCliente.length > 0 ? itensCliente.join(' + ') : pacoteNomeFinal;\nconst controleInternoTexto = vendaFinal > 0\n  ? (custoTotal > 0\n      ? `Itens (${codigosResumo.join(' + ')}) | Venda: ${fmtBRL(vendaFinal)}${descontoValor > 0 ? ` (Desc: ${fmtBRL(descontoValor)})` : ''} | Custo: ${fmtBRL(custoTotal)} | Imposto (6%): ${fmtBRL(impostoValor)} | Lucro: ${fmtBRL(lucroValor)} | Margem: ${margemPct.toFixed(2).replace('.', ',')}%`\n      : `Evento personalizado (${b.tipo_evento || 'Sob medida'}) | Venda: ${fmtBRL(vendaFinal)} | Imposto (6%): ${fmtBRL(impostoValor)} | Conferir custos da equipe manualmente.`)\n  : 'Orçamento fora da tabela padrão de casamento (conferir manualmente).';\n\nconst duracao = Number(b.duracao_horas) > 0 ? Number(b.duracao_horas) : 4;\nlet startIso = '';\nlet endIso = '';\nlet dataBr = b.data || '';\n\nif (/^\\d{4}-\\d{2}-\\d{2}$/.test(String(b.data || '')) && /^\\d{2}:\\d{2}/.test(String(b.horario_inicio || ''))) {\n  const hhmm = String(b.horario_inicio).slice(0, 5);\n  startIso = `${b.data}T${hhmm}:00-03:00`;\n  const startDate = new Date(startIso);\n  if (!isNaN(startDate.getTime())) {\n    const endDate = new Date(startDate.getTime() + duracao * 60 * 60 * 1000);\n    const pad = (n) => String(n).padStart(2, '0');\n    const spEnd = new Date(endDate.getTime() - 3 * 60 * 60 * 1000);\n    endIso = `${spEnd.getUTCFullYear()}-${pad(spEnd.getUTCMonth() + 1)}-${pad(spEnd.getUTCDate())}T${pad(spEnd.getUTCHours())}:${pad(spEnd.getUTCMinutes())}:00-03:00`;\n  }\n  const [y, m, d] = b.data.split('-');\n  dataBr = `${d}/${m}/${y}`;\n}\n\nconst meses = [\n  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',\n  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',\n];\nconst nowParts = new Intl.DateTimeFormat('en-CA', {\n  timeZone: 'America/Sao_Paulo',\n  year: 'numeric',\n  month: '2-digit',\n  day: '2-digit',\n}).format(new Date()).split('-');\nconst dataExtenso = `${Number(nowParts[2])} de ${meses[Number(nowParts[1]) - 1]} de ${nowParts[0]}`;\nconst hojeBr = `${nowParts[2]}/${nowParts[1]}/${nowParts[0]}`;\nconst horaAgoraSp = new Intl.DateTimeFormat('pt-BR', {\n  timeZone: 'America/Sao_Paulo',\n  hour: '2-digit',\n  minute: '2-digit',\n}).format(new Date());\n\nconst dataSlug = String(b.data || `${nowParts[0]}${nowParts[1]}${nowParts[2]}`).replace(/\\D/g, '');\nconst rand4 = String(Math.floor(1000 + Math.random() * 9000));\nconst cupomCodigo = `LF-${dataSlug}-${rand4}`;\n\nconst contratanteParts = [b.nome || ''];\nif (b.cpf) contratanteParts.push(`CPF nº ${b.cpf}`);\nif (b.telefone) contratanteParts.push(`WhatsApp: ${b.telefone}`);\nconst contratanteCompleto = contratanteParts.filter(Boolean).join(', ');\n\nconst tipoEvento = b.tipo_evento || 'Ensaio / Evento Fotográfico';\nconst objetoEvento = `para o evento ${tipoEvento} (${itensResumoCliente})`;\nconst horarioCobertura = b.horario_cobertura || (b.horario_inicio ? `A partir das ${b.horario_inicio} (${duracao}h de cobertura)` : 'A definir');\nconst pagamentoDetalhes = b.pagamento_detalhes || (valorCalculadoStr !== 'A confirmar' ? `${valorCalculadoStr} à vista via PIX na assinatura do contrato` : 'A confirmar');\n\nconst canalLabel = ctx.channel === 'instagram' ? 'Instagram DM' : 'Chat n8n (Teste)';\nconst blocoItensCupom = itensCupomLinhas.length > 0\n  ? itensCupomLinhas.join('\\n')\n  : `• ${pacoteNomeFinal} — ${valorCalculadoStr}`;\nconst blocoFinanceiroCupom = (vendaFinal > 0 && custoTotal > 0)\n  ? [\n      `• *Custo total:* ${fmtBRL(custoTotal)}`,\n      `• *Imposto (6%):* ${fmtBRL(impostoValor)}`,\n      `• *Lucro líquido:* *${fmtBRL(lucroValor)}*`,\n      `• *Margem:* *${margemPct.toFixed(2).replace('.', ',')}%*`,\n    ].join('\\n')\n  : (vendaFinal > 0\n      ? [\n          `• *Imposto estimado (6%):* ${fmtBRL(impostoValor)}`,\n          '• *Custo/Lucro:* Evento personalizado (conferir custos da equipe manualmente)',\n        ].join('\\n')\n      : '• Orçamento personalizado (conferir custos e margem manualmente)');\n\nconst cupomWhatsapp = [\n  '🎟️ *CUPOM DE FECHAMENTO — ESTÚDIO DEMO*',\n  '━━━━━━━━━━━━━━━━━━━━',\n  `🔖 *Código:* ${cupomCodigo}`,\n  `📆 *Emitido em:* ${hojeBr} às ${horaAgoraSp}`,\n  `📡 *Canal:* ${canalLabel}`,\n  '━━━━━━━━━━━━━━━━━━━━',\n  '👤 *DADOS DO CLIENTE*',\n  `• *Nome:* ${b.nome || 'Não informado'}`,\n  `• *CPF:* ${b.cpf || 'Não informado'}`,\n  `• *WhatsApp:* ${b.telefone || 'Não informado'}`,\n  '',\n  '📸 *DETALHES DO SERVIÇO*',\n  `• *Serviço/Evento:* ${tipoEvento}`,\n  `• *Data:* ${dataBr || 'A definir'}`,\n  `• *Horário/Cobertura:* ${horarioCobertura}`,\n  `• *Local:* ${b.local || 'A definir'}`,\n  `• *Convidados:* ${b.numero_convidados || 'Não se aplica'}`,\n  `• *Making off:* ${b.making_off || 'Não incluso'}`,\n  '',\n  '🧾 *ITENS FECHADOS*',\n  blocoItensCupom,\n  descontoValor > 0 ? `• *Desconto:* -${fmtBRL(descontoValor)}` : null,\n  `💰 *TOTAL VENDA:* *${valorCalculadoStr}*`,\n  `💳 *Pagamento:* ${pagamentoDetalhes}`,\n  '',\n  '📊 *CONTROLE INTERNO (PRIVADO)*',\n  blocoFinanceiroCupom,\n  '━━━━━━━━━━━━━━━━━━━━',\n  `📝 *Obs:* ${b.observacoes || 'Sem observações adicionais'}`,\n].filter((l) => l !== null).join('\\n');\n\n// Trava dupla anti-duplicação e anti-disparo prematuro:\n// 1. Não dispara se já confirmou recentemente nesta conversa (ctx.alreadyConfirmed nas últimas 4 msgs)\n// 2. Não dispara se o próprio reply ainda está pedindo confirmação ao cliente (sem bloquear perguntas educadas pós-fechamento)\nconst replyTrim = String(parsed.reply || '').trim();\nconst replyIsAskingPreConfirm = /(posso\\s+(confirmar|fechar|reservar|gerar|enviar)|tudo\\s+certo\\s+para\\s+(confirmar|fechar)|confirma\\s+(esses|os)\\s+dados|quer\\s+que\\s+eu\\s+(confirme|feche))/i.test(replyTrim);\n\nconst nomeTrim = String(b.nome || '').trim();\nconst hasValidClientName = Boolean(\n  nomeTrim.length >= 2 &&\n  !/^(cliente|contratante|a\\s+confirmar|n[aã]o\\s+informado|desconhecido)$/i.test(nomeTrim)\n);\n\nconst isBookingConfirmed = Boolean(\n  parsed.action === 'confirm_booking' &&\n  !ctx.alreadyConfirmed &&\n  !ctx.calendarConflict &&\n  !replyIsAskingPreConfirm &&\n  hasValidClientName &&\n  telefoneLimpo.length >= 10 &&\n  b.data\n);\nconst handoffType = isBookingConfirmed ? 'confirm_booking' : 'chat';\n\n// Limite da Instagram Messaging API: 1000 caracteres UTF-8\nconst clampIgText = (text, maxLen = 990) => {\n  const s = String(text || '').trim();\n  if (ctx.channel !== 'instagram' || s.length <= maxLen) return s;\n  return s.slice(0, maxLen - 3).replace(/\\s+\\S*$/, '') + '...';\n};\n\n// Cartão limpo para o cliente (sem asteriscos * cru que não renderizam no Instagram DM)\nconst rodapeContratoCliente = telefoneLimpo.length >= 12\n  ? `📄 Seu contrato preenchido em PDF já foi enviado no seu WhatsApp (${b.telefone}) para você conferir e assinar da forma que preferir! 😊`\n  : 'Em breve eu mesmo te envio o contrato por aqui para finalizarmos. 😊';\n\nconst cartaoClienteRaw = [\n  `${parsed.reply}`,\n  '',\n  '✅ Atendimento Confirmado — Estúdio Demo',\n  `• Serviço: ${tipoEvento}`,\n  `• Data: ${dataBr || 'A confirmar'}${b.horario_inicio ? ' às ' + b.horario_inicio : ''}`,\n  `• Local: ${b.local || 'A definir'}`,\n  `• Valor: ${valorCalculadoStr}`,\n  '',\n  rodapeContratoCliente,\n].join('\\n');\n\n// Validação determinística de orçamento durante action=\"chat\" (somente quando a resposta ou pergunta trata de preço/orçamento!)\nlet replyCorrigido = String(parsed.reply || '');\nconst isPriceContext = /R\\$/i.test(replyCorrigido) || /(quanto|valor|pre[çc]o|or[çc]amento|custa|fica|pacote)/i.test(String(ctx.chatInput || ''));\nif (parsed.action === 'chat' && parsed.orcamento_cotado && isPriceContext) {\n  const q = parsed.orcamento_cotado;\n  const normQ = normalizeCombo(q.pacote_id, q.adicionais);\n  const qPacId = normQ.pid;\n  const qPac = TABELA_PACOTES[qPacId] || (qPacId === 'A1' ? TABELA_ADICIONAIS.A1 : null);\n  const qAds = normQ.ads;\n  let qTotal = 0;\n  const qLinhas = [];\n  if (qPac) {\n    qTotal += qPac.venda;\n    qLinhas.push(`• 1x ${qPac.item}: ${fmtBRL(qPac.venda)}`);\n  }\n  for (const ad of qAds) {\n    const aid = String(ad?.id || '').trim().toUpperCase();\n    if (qPac && aid === qPac.id) continue;\n    const info = TABELA_ADICIONAIS[aid];\n    const qtd = Math.max(1, Number(ad?.quantidade) || 1);\n    if (info) {\n      qTotal += info.venda * qtd;\n      qLinhas.push(`• ${qtd}x ${info.item}: ${fmtBRL(info.venda * qtd)}`);\n    }\n  }\n  if (qTotal > 0 && qLinhas.length >= 2) {\n    const totalInt = Math.round(qTotal);\n    const totalBrDots = String(totalInt).replace(/\\B(?=(\\d{3})+(?!\\d))/g, '.');\n    const totalFmt = fmtBRL(qTotal);\n    const replyNoSpaces = replyCorrigido.replace(/\\s+/g, '');\n    const hasRightTotal =\n      replyCorrigido.includes(totalBrDots) ||\n      replyNoSpaces.includes(String(totalInt));\n    if (!hasRightTotal) {\n      // Sem corromper preços individuais dos itens: anexa o resumo exato determinístico\n      replyCorrigido = `${replyCorrigido}\\n\\n📋 Resumo certinho dos valores:\\n${qLinhas.join('\\n')}\\n💰 Total: ${totalFmt}`;\n    }\n  }\n}\n\nconst replyFinalRaw = clampIgText(replyCorrigido);\n// Trava determinística anti-alucinação de telefone próprio (ex: (11) 99999-9999)\nconst hasHallucinatedOwnPhone = /(99999[\\s-]?9999|9999[\\s-]?9999|00000[\\s-]?0000|12345[\\s-]?6789|meu\\s+(whatsapp|n[uú]mero|contato)\\s+(profissional\\s+)?(para\\s+[\\w\\s]+)?[eé]\\s+o?\\s*\\(?\\d{2}\\)?)/i.test(replyFinalRaw);\n// Trava determinística de conflito de agenda: se o horário pedido estiver ocupado e o modelo tentou confirmar, força oferta de outra data\nconst conflictTriedConfirm = Boolean(ctx.calendarConflict && parsed.action === 'confirm_booking');\nconst altList = Array.isArray(ctx.suggestedAltDates) && ctx.suggestedAltDates.length > 0\n  ? ctx.suggestedAltDates.slice(0, 2).join(' ou ')\n  : 'outra data próxima';\nconst conflictDataDesc = `${ctx.detectedDateBr || 'essa data'}${ctx.detectedTimeHhmm ? ' às ' + ctx.detectedTimeHhmm : ''}`;\nconst replyFinal = conflictTriedConfirm\n  ? `Poxa, consultei minha agenda aqui e infelizmente ${conflictDataDesc} já está ocupado! 😊 Que tal vermos outra data? Posso verificar ${altList} — qual opção fica melhor para você?`\n  : (hasHallucinatedOwnPhone\n      ? 'Por aqui pelo Instagram a gente já consegue conversar e alinhar tudo com tranquilidade! Me passa o seu número de WhatsApp com DDD que, quando você quiser seguir em frente, eu envio o contrato preenchido em PDF direto por lá 😊'\n      : replyFinalRaw);\n\n// Se a mensagem for longa (> 220 chars ou 2+ parágrafos com > 180 chars), divide naturalmente em 2 mensagens leves\nfunction splitIntoTwoMessages(text) {\n  const s = String(text || '').trim();\n  if (!s) return { part1: '', part2: '' };\n\n  // 1) Respeita quebras de parágrafo naturais (\\n\\n) quando texto > 180 chars\n  const paras = s.split(/\\n{2,}/).map((p) => p.trim()).filter(Boolean);\n  if (paras.length >= 2 && s.length > 180) {\n    let bestIdx = 1;\n    let bestDiff = Infinity;\n    const half = s.length / 2;\n    for (let i = 1; i < paras.length; i++) {\n      const p1 = paras.slice(0, i).join('\\n\\n');\n      const p2 = paras.slice(i).join('\\n\\n');\n      if (p1.length >= 30 && p2.length >= 25) {\n        const diff = Math.abs(p1.length - half);\n        if (diff < bestDiff) {\n          bestDiff = diff;\n          bestIdx = i;\n        }\n      }\n    }\n    const part1 = paras.slice(0, bestIdx).join('\\n\\n').trim();\n    const part2 = paras.slice(bestIdx).join('\\n\\n').trim();\n    if (part1 && part2) return { part1: clampIgText(part1, 980), part2: clampIgText(part2, 980) };\n  }\n\n  if (s.length <= 220) return { part1: s, part2: '' };\n\n  // 2) Quebra em fronteira de frase (. ! ?) mais próxima do meio, protegendo valores como R$ 3.100,00\n  const sentences = [];\n  let start = 0;\n  for (let i = 0; i < s.length - 1; i++) {\n    const ch = s[i];\n    if (ch === '.' || ch === '!' || ch === '?') {\n      const prev = i > 0 ? s[i - 1] : '';\n      const next = s[i + 1];\n      if (ch === '.' && /\\d/.test(prev) && /\\d/.test(next)) continue; // ignora 4.000\n      if (ch === '.' && /\\b(?:ex|sr|sra|dr|dra|n[ºo])$/i.test(s.slice(Math.max(0, i - 4), i))) continue;\n      let endIdx = i + 1;\n      while (endIdx < s.length && /[\\s\"”’)\\uD800-\\uDFFF\\u2600-\\u27BF\\uFE0F]/.test(s[endIdx])) {\n        if (s[endIdx] === ' ' || s[endIdx] === '\\n') break;\n        endIdx++;\n      }\n      if (endIdx < s.length && /\\s/.test(s[endIdx])) {\n        const seg = s.slice(start, endIdx).trim();\n        if (seg) sentences.push(seg);\n        start = endIdx + 1;\n        i = endIdx;\n      }\n    }\n  }\n  const tail = s.slice(start).trim();\n  if (tail) sentences.push(tail);\n\n  if (sentences.length >= 2) {\n    let bestIdx = -1;\n    let bestDiff = Infinity;\n    const half = s.length / 2;\n    for (let i = 1; i < sentences.length; i++) {\n      const p1 = sentences.slice(0, i).join(' ');\n      const p2 = sentences.slice(i).join(' ');\n      if (p1.length >= 45 && p2.length >= 30) {\n        const diff = Math.abs(p1.length - half);\n        if (diff < bestDiff) {\n          bestDiff = diff;\n          bestIdx = i;\n        }\n      }\n    }\n    if (bestIdx > 0) {\n      return {\n        part1: clampIgText(sentences.slice(0, bestIdx).join(' '), 980),\n        part2: clampIgText(sentences.slice(bestIdx).join(' '), 980),\n      };\n    }\n  }\n\n  return { part1: s, part2: '' };\n}\n\nconst splitReply = splitIntoTwoMessages(replyFinal);\nconst replyPart1 = splitReply.part1;\nconst replyPart2 = splitReply.part2;\nconst hasSecondMessage = Boolean(replyPart2);\nconst replyFormatted = hasSecondMessage && !replyFinal.endsWith('...')\n  ? `${replyPart1}\\n\\n${replyPart2}`\n  : replyFinal;\n\nconst cartaoCliente = clampIgText(cartaoClienteRaw);\nconst replyToSaveInHistory = isBookingConfirmed ? cartaoCliente : replyFormatted;\n\nlet updatedHistory = [];\ntry {\n  updatedHistory = JSON.parse(ctx.historyJson || '[]');\n} catch (e) {\n  updatedHistory = [];\n}\nupdatedHistory.push(\n  { role: 'user', parts: [{ text: String(ctx.chatInput || '') }] },\n  { role: 'model', parts: [{ text: replyToSaveInHistory }] }\n);\n\n// Criptografa todo o histórico (nome, CPF, telefone, endereço, mensagens) com ChaCha20 (RFC 8439) em JS puro (sem crypto/require)\nconst cfgSecret = String($('Configurações do Fotógrafo').first()?.json?.memory_encryption_key || '');\nif (!cfgSecret) throw new Error('Configure VIRTUAL_SECRETARY_MEMORY_KEY antes de executar o fluxo.');\nfunction deriveKey32(secret) {\n  const s = Buffer.from(secret, 'utf8');\n  const out = Buffer.alloc(32);\n  let h = 0x811c9dc5;\n  for (let i = 0; i < 32; i++) {\n    for (let j = 0; j < s.length; j++) {\n      h = Math.imul(h ^ (s[j] + i * 31 + j), 0x01000193) >>> 0;\n    }\n    out[i] = (h >>> ((i % 4) * 8)) & 0xff;\n  }\n  return out;\n}\nfunction rotl32(v, c) { return ((v << c) | (v >>> (32 - c))) >>> 0; }\nfunction chachaBlock(key32, counter, nonce12) {\n  const s = new Uint32Array(16);\n  s[0] = 0x61707865; s[1] = 0x3320646e; s[2] = 0x79622d32; s[3] = 0x6b206574;\n  for (let i = 0; i < 8; i++) s[4 + i] = key32.readUInt32LE(i * 4);\n  s[12] = counter >>> 0;\n  for (let i = 0; i < 3; i++) s[13 + i] = nonce12.readUInt32LE(i * 4);\n  const w = new Uint32Array(s);\n  const qr = (a, b, c, d) => {\n    w[a] = (w[a] + w[b]) >>> 0; w[d] = rotl32(w[d] ^ w[a], 16);\n    w[c] = (w[c] + w[d]) >>> 0; w[b] = rotl32(w[b] ^ w[c], 12);\n    w[a] = (w[a] + w[b]) >>> 0; w[d] = rotl32(w[d] ^ w[a], 8);\n    w[c] = (w[c] + w[d]) >>> 0; w[b] = rotl32(w[b] ^ w[c], 7);\n  };\n  for (let r = 0; r < 10; r++) {\n    qr(0,4,8,12); qr(1,5,9,13); qr(2,6,10,14); qr(3,7,11,15);\n    qr(0,5,10,15); qr(1,6,11,12); qr(2,7,8,13); qr(3,4,9,14);\n  }\n  const out = Buffer.alloc(64);\n  for (let i = 0; i < 16; i++) out.writeUInt32LE((w[i] + s[i]) >>> 0, i * 4);\n  return out;\n}\nfunction encryptHistory(histArray) {\n  const plain = Buffer.from(JSON.stringify(histArray), 'utf8');\n  const nonce = Buffer.alloc(12);\n  const now = Date.now();\n  nonce.writeUInt32LE(now >>> 0, 0);\n  nonce.writeUInt32LE(Math.floor(Math.random() * 0xffffffff) >>> 0, 4);\n  nonce.writeUInt32LE(Math.floor(Math.random() * 0xffffffff) >>> 0, 8);\n  const key32 = deriveKey32(cfgSecret);\n  const ct = Buffer.alloc(plain.length);\n  for (let off = 0, ctr = 1; off < plain.length; off += 64, ctr++) {\n    const ks = chachaBlock(key32, ctr, nonce);\n    const n = Math.min(64, plain.length - off);\n    for (let i = 0; i < n; i++) ct[off + i] = plain[off + i] ^ ks[i];\n  }\n  return `ENC_V2:${nonce.toString('base64')}:${ct.toString('base64')}`;\n}\nconst updatedHistoryEncrypted = encryptHistory(updatedHistory);\nconst primeiroNome = String(b.nome || '').trim().split(/\\s+/)[0] || 'Cliente';\nconst servicoContratado = itensResumoCliente &&\n  itensResumoCliente.toLowerCase() !== tipoEvento.toLowerCase() &&\n  !itensResumoCliente.toLowerCase().startsWith(tipoEvento.toLowerCase())\n  ? `${tipoEvento} — ${itensResumoCliente}`\n  : (itensResumoCliente || tipoEvento);\n\nreturn [{\n  json: {\n    channel: ctx.channel,\n    sessionId: ctx.sessionId,\n    senderId: ctx.senderId,\n    recipientId: ctx.recipientId || 'me',\n    chatInput: ctx.chatInput,\n    reply: replyFormatted,\n    replyPart1,\n    replyPart2,\n    hasSecondMessage,\n    action: handoffType,\n    handoffType,\n    isBookingConfirmed,\n    updatedHistoryEncrypted,\n    booking: {\n      nome: b.nome || '',\n      primeiro_nome: primeiroNome,\n      cpf: b.cpf || '',\n      contratante_completo: contratanteCompleto,\n      telefone: b.telefone || '',\n      telefone_limpo: telefoneLimpo,\n      tipo_evento: tipoEvento,\n      servico_contratado: servicoContratado,\n      objeto_evento: objetoEvento,\n      pacote_id: pacoteId,\n      pacote: pacoteNomeFinal,\n      itens_orcamento: itensResumoCliente,\n      valor: valorCalculadoStr,\n      pagamento_detalhes: pagamentoDetalhes,\n      controle_interno: {\n        codigos: codigosResumo.join(' + '),\n        venda_bruta: vendaBruta,\n        desconto: descontoValor,\n        venda_final: vendaFinal,\n        custo_total: custoTotal,\n        imposto: impostoValor,\n        lucro: lucroValor,\n        margem_pct: margemPct,\n        resumo_texto: controleInternoTexto,\n      },\n      local: b.local || 'A definir',\n      data: b.data || '',\n      data_br: dataBr,\n      horario_inicio: b.horario_inicio || '',\n      horario_cobertura: horarioCobertura,\n      duracao_horas: duracao,\n      numero_convidados: b.numero_convidados || 'A confirmar',\n      making_off: b.making_off || 'Não incluso',\n      equipe_tecnica: b.equipe_tecnica || 'Equipe audiovisual Estúdio Demo',\n      entregas_previstas: b.entregas_previstas || 'Conforme pacote contratado',\n      briefing_reuniao: b.briefing_reuniao || 'Sem notas adicionais de rapport',\n      startIso,\n      endIso,\n      observacoes: b.observacoes || 'Sem observações adicionais',\n      hoje_br: hojeBr,\n      data_extenso: dataExtenso,\n      cupom_codigo: cupomCodigo,\n      cupom_whatsapp: cupomWhatsapp,\n      cartao_cliente: cartaoCliente,\n    },\n  },\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1460,
+        40
+      ],
+      "id": "ac57f1d9-35b3-4713-b23f-cf31025a80e8",
+      "name": "Processar Resposta Gemini"
+    },
+    {
+      "parameters": {
+        "amount": 15,
+        "unit": "seconds"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1700,
+        180
+      ],
+      "id": "9ed2cc5c-1bfa-48c7-a3b6-28e3a25d693c",
+      "name": "Delay Resposta (15s)"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "SET_DATA_TABLE_ID",
+          "mode": "list"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "sessionId",
+              "keyValue": "={{ $('Processar Resposta Gemini').first().json.sessionId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "sessionId": "={{ $('Processar Resposta Gemini').first().json.sessionId }}",
+            "history": "={{ $('Processar Resposta Gemini').first().json.updatedHistoryEncrypted }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "sessionId",
+              "displayName": "sessionId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "history",
+              "displayName": "history",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1700,
+        40
+      ],
+      "id": "51af7aac-9b3d-4ad0-aaff-69413e9198c3",
+      "name": "Upsert row(s)"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-booking-confirmed",
+              "leftValue": "={{ $('Processar Resposta Gemini').first().json.isBookingConfirmed }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1940,
+        40
+      ],
+      "id": "ddc6b855-f21a-437f-b862-7b5bb5285f6c",
+      "name": "IF Agendamento Confirmado?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-ch-ig-chat",
+              "leftValue": "={{ $('Processar Resposta Gemini').first().json.channel }}",
+              "rightValue": "instagram",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2240,
+        480
+      ],
+      "id": "ec466fd6-8556-467d-beca-dc8542d6490a",
+      "name": "IF Canal Instagram? (Chat)"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Configurações do Fotógrafo').first().json.instagram_api_base + '/' + ($('Processar Resposta Gemini').first().json.recipientId || $('Configurações do Fotógrafo').first().json.instagram_account_id) + '/messages' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $('Configurações do Fotógrafo').first().json.instagram_access_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ recipient: { id: $('Processar Resposta Gemini').first().json.senderId }, message: { text: $('Processar Resposta Gemini').first().json.replyPart1 || $('Processar Resposta Gemini').first().json.reply } }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2500,
+        420
+      ],
+      "id": "06adc9a4-1b7e-433e-aa22-b4672ca868cb",
+      "name": "Enviar DM Instagram (Resposta)",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-has-second-msg",
+              "leftValue": "={{ Boolean($('Processar Resposta Gemini').first().json.hasSecondMessage) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2740,
+        420
+      ],
+      "id": "e476f2da-6489-44a0-b49e-0b0c6314ac91",
+      "name": "IF Tem 2ª Mensagem?"
+    },
+    {
+      "parameters": {
+        "amount": 1.5,
+        "unit": "seconds"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2980,
+        420
+      ],
+      "id": "48d19aff-defc-4e14-aea4-d78dbf62975d",
+      "name": "Pausa Natural (1,5s)"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Configurações do Fotógrafo').first().json.instagram_api_base + '/' + ($('Processar Resposta Gemini').first().json.recipientId || $('Configurações do Fotógrafo').first().json.instagram_account_id) + '/messages' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $('Configurações do Fotógrafo').first().json.instagram_access_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ recipient: { id: $('Processar Resposta Gemini').first().json.senderId }, message: { text: $('Processar Resposta Gemini').first().json.replyPart2 } }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3220,
+        420
+      ],
+      "id": "1b6908d7-ce08-4c14-acfb-0fa1fd428a54",
+      "name": "Enviar DM Instagram (Parte 2)",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5424583b-c5b4-4058-99c5-7069cec42423",
+              "name": "output",
+              "value": "={{ $('Processar Resposta Gemini').first().json.reply }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2500,
+        580
+      ],
+      "id": "55d4501a-b760-4022-8d4c-550b3dcbbe99",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "resource": "event",
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "SET_CALENDAR_ID",
+          "mode": "id"
+        },
+        "limit": 50,
+        "timeMin": "={{ $('Processar Resposta Gemini').first().json.booking.data + 'T00:00:00-03:00' }}",
+        "timeMax": "={{ $('Processar Resposta Gemini').first().json.booking.data + 'T23:59:59-03:00' }}",
+        "options": {
+          "singleEvents": true
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        2200,
+        -40
+      ],
+      "id": "a37cb643-8b35-4768-bdbe-8a35d18ff8b3",
+      "name": "Google Calendar - Verificar Jobs no Dia",
+      "alwaysOutputData": true,
+      "disabled": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const parsed = $('Processar Resposta Gemini').first().json;\nconst cfg = $('Configurações do Fotógrafo').first().json;\nconst b = parsed.booking || {};\n\nconst allInputs = $input.all().map((i) => i.json || {});\nconst hasError = allInputs.some((item) => Boolean(item.error));\nconst existingEvents = allInputs.filter((ev) => ev.start && (ev.start.dateTime || ev.start.date));\n\nconst fmtHoraSp = (isoStr) => {\n  if (!isoStr || !String(isoStr).includes('T')) return 'Dia inteiro';\n  const dt = new Date(isoStr);\n  if (isNaN(dt.getTime())) return String(isoStr);\n  return new Intl.DateTimeFormat('pt-BR', {\n    timeZone: 'America/Sao_Paulo',\n    hour: '2-digit',\n    minute: '2-digit',\n  }).format(dt);\n};\n\nconst isSecondJobSameDay = !hasError && existingEvents.length > 0;\n\nconst jobsExistentesLinhas = existingEvents.map((ev, idx) => {\n  const titulo = ev.summary || `Compromisso #${idx + 1}`;\n  if (ev.start.date && !ev.start.dateTime) {\n    return `• ${titulo} — Dia inteiro`;\n  }\n  const ini = fmtHoraSp(ev.start.dateTime);\n  const fim = fmtHoraSp(ev.end && ev.end.dateTime);\n  return `• ${titulo} — ${ini} às ${fim}`;\n});\n\nconst primeiroNome = b.primeiro_nome || String(b.nome || '').trim().split(/\\s+/)[0] || 'Cliente';\nconst dataBr = b.data_br || b.data || 'data informada';\nconst canalLabel = parsed.channel === 'instagram' ? 'Instagram DM' : 'Chat n8n';\n\nconst studioApprovalMessage = isSecondJobSameDay\n  ? [\n      '⚠️ *CONSULTA DE 2º JOB NO MESMO DIA — ACEITAR OU RECUSAR?*',\n      '━━━━━━━━━━━━━━━━━━━━',\n      `📅 *Data solicitada:* ${dataBr}`,\n      '',\n      '📌 *JÁ AGENDADO NESTE DIA NO GOOGLE AGENDA:*',\n      ...jobsExistentesLinhas,\n      '',\n      '🆕 *NOVO JOB SOLICITADO PELO CLIENTE:*',\n      `• *Cliente:* ${b.nome || 'Não informado'}`,\n      `• *WhatsApp:* ${b.telefone || 'Não informado'}`,\n      `• *Canal:* ${canalLabel}`,\n      `• *Serviço:* ${b.servico_contratado || b.tipo_evento || 'Evento / Ensaio'}`,\n      `• *Horário pedido:* ${b.horario_cobertura || b.horario_inicio || 'A definir'}`,\n      `• *Local:* ${b.local || 'A definir'}`,\n      `• *Valor combinado:* ${b.valor || 'A confirmar'}`,\n      '━━━━━━━━━━━━━━━━━━━━',\n      '🛑 *O contrato PDF e o evento na agenda NÃO foram emitidos ainda.*',\n      '👉 *Equipe, vocês deve ACEITAR ou RECUSAR este 2º job no mesmo dia?* Confira o deslocamento/equipe e retorne para o cliente!',\n    ].join('\\n')\n  : '';\n\nconst clientPendingMessage = isSecondJobSameDay\n  ? `Oi ${primeiroNome}! 😊 Vi aqui na minha agenda que já tenho um outro trabalho marcado no mesmo dia (${dataBr}). Vou conferir rapidinho a logística de deslocamento e equipe para garantir que consigo te atender com 100% de carinho e qualidade, e já te retorno aqui confirmando se conseguimos encaixar, combinado?`\n  : '';\n\nreturn [{\n  json: {\n    isSecondJobSameDay,\n    existingEventsCount: existingEvents.length,\n    existingEventsSummary: jobsExistentesLinhas.join(' | '),\n    studioApprovalMessage,\n    clientPendingMessage,\n    channel: parsed.channel,\n    senderId: parsed.senderId,\n    recipientId: parsed.recipientId || cfg.instagram_account_id || 'me',\n    sessionId: parsed.sessionId,\n  },\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2420,
+        -40
+      ],
+      "id": "9e2a426c-4a35-4413-a629-c89b03b3f038",
+      "name": "Avaliar 2º Job no Mesmo Dia"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-is-second-job",
+              "leftValue": "={{ Boolean($json.isSecondJobSameDay) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2640,
+        -40
+      ],
+      "id": "a0a712c9-cbe6-4be8-a2a2-0fdb6849331f",
+      "name": "IF Já Tem Job Nesse Dia?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Configurações do Fotógrafo').first().json.evolution_api_url + '/message/sendText/' + $('Configurações do Fotógrafo').first().json.evolution_instance }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $('Configurações do Fotógrafo').first().json.evolution_apikey }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ number: $('Configurações do Fotógrafo').first().json.photographer_whatsapp, text: $('Avaliar 2º Job no Mesmo Dia').first().json.studioApprovalMessage }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2900,
+        180
+      ],
+      "id": "d7dc48f8-8717-42c1-8bbe-1c7a82aa7e6c",
+      "name": "WhatsApp Estúdio - Aprovar 2º Job",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-ch-ig-pending",
+              "leftValue": "={{ $('Avaliar 2º Job no Mesmo Dia').first().json.channel }}",
+              "rightValue": "instagram",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3140,
+        180
+      ],
+      "id": "918ed4da-d4ff-4276-b9e1-02ba807ccc0b",
+      "name": "IF Canal Instagram? (Aprovação 2º Job)"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Configurações do Fotógrafo').first().json.instagram_api_base + '/' + ($('Avaliar 2º Job no Mesmo Dia').first().json.recipientId || $('Configurações do Fotógrafo').first().json.instagram_account_id) + '/messages' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $('Configurações do Fotógrafo').first().json.instagram_access_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ recipient: { id: $('Avaliar 2º Job no Mesmo Dia').first().json.senderId }, message: { text: $('Avaliar 2º Job no Mesmo Dia').first().json.clientPendingMessage } }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3380,
+        100
+      ],
+      "id": "e7aa6c0f-5080-4240-89db-f50f1a429626",
+      "name": "Enviar DM Instagram (Aguardando Aprovação)",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "out-pending-chat-1",
+              "name": "output",
+              "value": "={{ $('Avaliar 2º Job no Mesmo Dia').first().json.clientPendingMessage }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3380,
+        260
+      ],
+      "id": "b3635eac-f9f2-486c-8a3d-4d6b34d6b231",
+      "name": "Responder Chat (Aguardando Aprovação)"
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "SET_CALENDAR_ID",
+          "mode": "id"
+        },
+        "start": "={{ $('Processar Resposta Gemini').first().json.booking.startIso }}",
+        "end": "={{ $('Processar Resposta Gemini').first().json.booking.endIso }}",
+        "additionalFields": {
+          "summary": "={{ '📸 ' + $('Processar Resposta Gemini').first().json.booking.tipo_evento + ' — ' + $('Processar Resposta Gemini').first().json.booking.nome }}",
+          "location": "={{ $('Processar Resposta Gemini').first().json.booking.local }}",
+          "description": "={{ 'Contratante: ' + $('Processar Resposta Gemini').first().json.booking.contratante_completo + '\\nEvento: ' + $('Processar Resposta Gemini').first().json.booking.tipo_evento + '\\nOrçamento: ' + $('Processar Resposta Gemini').first().json.booking.itens_orcamento + '\\nHorário cobertura: ' + $('Processar Resposta Gemini').first().json.booking.horario_cobertura + '\\nConvidados: ' + $('Processar Resposta Gemini').first().json.booking.numero_convidados + '\\nMaking off: ' + $('Processar Resposta Gemini').first().json.booking.making_off + '\\nEquipe técnica: ' + $('Processar Resposta Gemini').first().json.booking.equipe_tecnica + '\\nEntregas: ' + $('Processar Resposta Gemini').first().json.booking.entregas_previstas + '\\nPagamento: ' + $('Processar Resposta Gemini').first().json.booking.pagamento_detalhes + '\\n\\n[CONTROLE INTERNO]: ' + $('Processar Resposta Gemini').first().json.booking.controle_interno.resumo_texto + '\\nObservações: ' + $('Processar Resposta Gemini').first().json.booking.observacoes + '\\nCanal: ' + $('Processar Resposta Gemini').first().json.channel }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        2900,
+        -240
+      ],
+      "id": "79332666-6fff-4063-adcb-491c5733e8fb",
+      "name": "Google Calendar - Criar Evento",
+      "disabled": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Configurações do Fotógrafo').first().json.evolution_api_url + '/message/sendText/' + $('Configurações do Fotógrafo').first().json.evolution_instance }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $('Configurações do Fotógrafo').first().json.evolution_apikey }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ number: $('Configurações do Fotógrafo').first().json.photographer_whatsapp, text: $('Processar Resposta Gemini').first().json.booking.cupom_whatsapp }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2900,
+        -40
+      ],
+      "id": "6422564c-4eaa-4595-b7c3-8c3aa190aee2",
+      "name": "WhatsApp Fotógrafo (Evolution API)",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const parsed = $('Processar Resposta Gemini').first().json;\nconst b = parsed.booking || {};\n\nconst esc = (v) => String(v || '')\n  .replace(/&/g, '&amp;')\n  .replace(/</g, '&lt;')\n  .replace(/>/g, '&gt;')\n  .replace(/\"/g, '&quot;');\n\nconst dataSlug = String(b.data || 'data').replace(/[^0-9-]/g, '') || 'evento';\nconst pdfFileName = `Reserva_Demo_${dataSlug}.pdf`;\n\nconst html = `<!DOCTYPE html>\n<html lang=\"pt-BR\">\n<head>\n  <meta charset=\"UTF-8\" />\n  <title>Resumo da reserva — Estúdio Demo</title>\n  <style>\n    body { font: 16px/1.5 sans-serif; margin: 3rem; color: #111; }\n    h1 { margin-bottom: 0; }\n    dt { font-weight: 700; margin-top: 1rem; }\n    dd { margin-inline-start: 0; }\n  </style>\n</head>\n<body>\n  <h1>Resumo da reserva</h1>\n  <p>Estúdio Demo · Documento demonstrativo</p>\n  <dl>\n    <dt>Serviço</dt><dd>${esc(b.servico_contratado || 'A confirmar')}</dd>\n    <dt>Data do evento</dt><dd>${esc(b.data || 'A confirmar')}</dd>\n    <dt>Valor</dt><dd>${esc(b.valor || 'A confirmar')}</dd>\n  </dl>\n</body>\n</html>`;\n\nconst htmlBuf = Buffer.from(html, 'utf8');\nlet binData;\nif (typeof this !== 'undefined' && this.helpers && typeof this.helpers.prepareBinaryData === 'function') {\n  binData = await this.helpers.prepareBinaryData(htmlBuf, 'index.html', 'text/html');\n} else {\n  binData = { data: htmlBuf.toString('base64'), mimeType: 'text/html', fileName: 'index.html' };\n}\n\nreturn [{\n  json: {\n    channel: parsed.channel,\n    senderId: parsed.senderId,\n    recipientId: parsed.recipientId || 'me',\n    sessionId: parsed.sessionId,\n    pdfFileName,\n    cupom_codigo: b.cupom_codigo,\n  },\n  binary: {\n    data: binData,\n  },\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3140,
+        -40
+      ],
+      "id": "9c903e22-d3ab-4640-af94-d0c3d419d90a",
+      "name": "Montar HTML do Contrato"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Configurações do Fotógrafo').first().json.gotenberg_url + '/forms/chromium/convert/html' }}",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "files",
+              "inputDataFieldName": "data"
+            },
+            {
+              "parameterType": "formData",
+              "name": "preferCssPageSize",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3380,
+        -40
+      ],
+      "id": "7b063f96-a44e-46e6-9864-338a14ecded2",
+      "name": "Gerar PDF do Contrato (Gotenberg)",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const parsed = $('Processar Resposta Gemini').first().json;\nconst htmlInfo = $('Montar HTML do Contrato').first().json;\nconst b = parsed.booking || {};\nconst item = $input.first();\nconst binMeta = item?.binary?.data;\n\nlet pdfBuf = null;\nif (binMeta) {\n  try {\n    if (typeof this !== 'undefined' && this.helpers && typeof this.helpers.getBinaryDataBuffer === 'function') {\n      pdfBuf = await this.helpers.getBinaryDataBuffer(0, 'data');\n    } else if (binMeta.data) {\n      pdfBuf = Buffer.from(binMeta.data, 'base64');\n    }\n  } catch (e) {\n    pdfBuf = null;\n  }\n}\n\nconst isPdf = Boolean(pdfBuf && pdfBuf.length > 500 && pdfBuf.slice(0, 5).toString('ascii') === '%PDF-');\nconst telefoneLimpo = String(b.telefone_limpo || '').replace(/\\D/g, '');\nconst sendClientPdf = Boolean(isPdf && telefoneLimpo.length >= 12);\nconst pdfFileName = htmlInfo.pdfFileName || 'Contrato_Estudio_Demo.pdf';\n\nconst captionWhatsapp = [\n  `📄 Olá, ${b.nome || 'cliente'}! Segue o seu contrato preenchido em PDF — *Estúdio Demo*.`,\n  '',\n  'Confira todos os dados, assine da forma que preferir (digital ou impresso) e me envie de volta por aqui para garantirmos a sua data! 😊',\n].join('\\n');\n\nconst whatsappMediaBody = sendClientPdf\n  ? {\n      number: telefoneLimpo,\n      mediatype: 'document',\n      mimetype: 'application/pdf',\n      fileName: pdfFileName,\n      media: pdfBuf.toString('base64'),\n      caption: captionWhatsapp,\n    }\n  : null;\n\nlet finalMessage = String(b.cartao_cliente || parsed.reply || '');\nif (!sendClientPdf) {\n  finalMessage = finalMessage.replace(\n    /📄 Seu contrato preenchido em PDF.*$/m,\n    'Em breve eu mesmo te envio o contrato por aqui para finalizarmos. 😊'\n  );\n}\n\nreturn [{\n  json: {\n    channel: parsed.channel,\n    senderId: parsed.senderId,\n    recipientId: parsed.recipientId || 'me',\n    sessionId: parsed.sessionId,\n    cupom_codigo: b.cupom_codigo,\n    pdfFileName,\n    pdfBytes: pdfBuf ? pdfBuf.length : 0,\n    isPdf,\n    telefoneLimpo,\n    sendClientPdf,\n    handoffStatus: sendClientPdf ? 'confirmed_pdf_sent_whatsapp' : 'confirmed_card_only_fallback',\n    whatsappMediaBody,\n    finalMessage,\n  },\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3620,
+        -40
+      ],
+      "id": "6de9c6e8-5612-4695-a600-d649db4ac7b7",
+      "name": "Preparar Envio PDF (WhatsApp)"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-pdf-ready-wa",
+              "leftValue": "={{ Boolean($json.sendClientPdf) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3860,
+        -40
+      ],
+      "id": "0caeb669-03ff-45fb-9206-ea969e964ada",
+      "name": "IF PDF Pronto para WhatsApp?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Configurações do Fotógrafo').first().json.evolution_api_url + '/message/sendMedia/' + $('Configurações do Fotógrafo').first().json.evolution_instance }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $('Configurações do Fotógrafo').first().json.evolution_apikey }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.whatsappMediaBody) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        4080,
+        -140
+      ],
+      "id": "f1f30697-bc01-4436-9c8d-4e6965d14d93",
+      "name": "Enviar PDF Contrato (WhatsApp Cliente)",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "value": "SET_DATA_TABLE_ID",
+          "mode": "list"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "sessionId",
+              "keyValue": "={{ $('Processar Resposta Gemini').first().json.sessionId }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        4300,
+        -40
+      ],
+      "id": "4e76e8c8-89a5-4cf3-939d-f74d943bf464",
+      "name": "Eliminar Conversa Pós-Contrato (LGPD)",
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "SET_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Reservas",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Primeiro Nome": "={{ $('Processar Resposta Gemini').first().json.booking.primeiro_nome }}",
+            "Data do Fechamento": "={{ $('Processar Resposta Gemini').first().json.booking.hoje_br }}",
+            "Serviço Contratado": "={{ $('Processar Resposta Gemini').first().json.booking.servico_contratado }}",
+            "Valor Arrecadado": "={{ $('Processar Resposta Gemini').first().json.booking.valor }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Primeiro Nome",
+              "displayName": "Primeiro Nome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Data do Fechamento",
+              "displayName": "Data do Fechamento",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Serviço Contratado",
+              "displayName": "Serviço Contratado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Valor Arrecadado",
+              "displayName": "Valor Arrecadado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        4560,
+        -280
+      ],
+      "id": "33f19b51-11ce-4873-a6f7-97b614ede823",
+      "name": "Google Sheets - Registrar Fechamento",
+      "disabled": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-ch-ig-contract",
+              "leftValue": "={{ $('Preparar Envio PDF (WhatsApp)').first().json.channel }}",
+              "rightValue": "instagram",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4520,
+        -40
+      ],
+      "id": "86c6baef-71f5-471d-8901-72fb9a5ea41a",
+      "name": "IF Canal Instagram? (Confirmação)"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Configurações do Fotógrafo').first().json.instagram_api_base + '/' + ($('Processar Resposta Gemini').first().json.recipientId || $('Configurações do Fotógrafo').first().json.instagram_account_id) + '/messages' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $('Configurações do Fotógrafo').first().json.instagram_access_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ recipient: { id: $('Preparar Envio PDF (WhatsApp)').first().json.senderId }, message: { text: $('Preparar Envio PDF (WhatsApp)').first().json.finalMessage } }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        4760,
+        -120
+      ],
+      "id": "76372fa8-e348-4ea3-a821-6c938c1d57f8",
+      "name": "Enviar DM Instagram (Confirmação)",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "out-contract-chat-1",
+              "name": "output",
+              "value": "={{ $('Preparar Envio PDF (WhatsApp)').first().json.finalMessage }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        4760,
+        80
+      ],
+      "id": "02aeb0f3-7920-4c64-bba2-7025d537e62e",
+      "name": "Responder Chat (Confirmado)"
+    }
+  ],
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Normalizar Entrada (Chat)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar Entrada (Chat)": {
+      "main": [
+        [
+          {
+            "node": "Configurações do Fotógrafo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook Instagram (Verificação GET)": {
+      "main": [
+        [
+          {
+            "node": "Validar Verify Token (Meta)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar Verify Token (Meta)": {
+      "main": [
+        [
+          {
+            "node": "Responder Desafio Meta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rejeitar Verify Token (403)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook Instagram (Mensagens POST)": {
+      "main": [
+        [
+          {
+            "node": "Filtrar Mensagem de Cliente (IG)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtrar Mensagem de Cliente (IG)": {
+      "main": [
+        [
+          {
+            "node": "Normalizar Entrada (Instagram)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Normalizar Entrada (Instagram)": {
+      "main": [
+        [
+          {
+            "node": "IF É Áudio do Instagram?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF É Áudio do Instagram?": {
+      "main": [
+        [
+          {
+            "node": "Baixar Áudio (Instagram CDN)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Configurações do Fotógrafo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Baixar Áudio (Instagram CDN)": {
+      "main": [
+        [
+          {
+            "node": "Preparar Áudio para Gemini",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar Áudio para Gemini": {
+      "main": [
+        [
+          {
+            "node": "IF Áudio Baixado?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Áudio Baixado?": {
+      "main": [
+        [
+          {
+            "node": "Transcrever Áudio (Gemini)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Aplicar Transcrição",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcrever Áudio (Gemini)": {
+      "main": [
+        [
+          {
+            "node": "Aplicar Transcrição",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aplicar Transcrição": {
+      "main": [
+        [
+          {
+            "node": "Configurações do Fotógrafo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configurações do Fotógrafo": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s)": {
+      "main": [
+        [
+          {
+            "node": "Detectar Data Informada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Detectar Data Informada": {
+      "main": [
+        [
+          {
+            "node": "IF Cliente Informou Data?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Cliente Informou Data?": {
+      "main": [
+        [
+          {
+            "node": "Google Calendar - Consultar Agenda na Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Montar Contexto e Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Calendar - Consultar Agenda na Data": {
+      "main": [
+        [
+          {
+            "node": "Montar Contexto e Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar Contexto e Prompt": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Processar Resposta Gemini",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Processar Resposta Gemini": {
+      "main": [
+        [
+          {
+            "node": "Delay Resposta (15s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delay Resposta (15s)": {
+      "main": [
+        [
+          {
+            "node": "IF Agendamento Confirmado?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert row(s)": {
+      "main": [
+        [
+          {
+            "node": "IF Canal Instagram? (Chat)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Agendamento Confirmado?": {
+      "main": [
+        [
+          {
+            "node": "Google Calendar - Verificar Jobs no Dia",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Upsert row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Calendar - Verificar Jobs no Dia": {
+      "main": [
+        [
+          {
+            "node": "Avaliar 2º Job no Mesmo Dia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avaliar 2º Job no Mesmo Dia": {
+      "main": [
+        [
+          {
+            "node": "IF Já Tem Job Nesse Dia?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Já Tem Job Nesse Dia?": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp Estúdio - Aprovar 2º Job",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Google Calendar - Criar Evento",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "WhatsApp Fotógrafo (Evolution API)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp Estúdio - Aprovar 2º Job": {
+      "main": [
+        [
+          {
+            "node": "IF Canal Instagram? (Aprovação 2º Job)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Canal Instagram? (Aprovação 2º Job)": {
+      "main": [
+        [
+          {
+            "node": "Enviar DM Instagram (Aguardando Aprovação)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder Chat (Aguardando Aprovação)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp Fotógrafo (Evolution API)": {
+      "main": [
+        [
+          {
+            "node": "Montar HTML do Contrato",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Canal Instagram? (Chat)": {
+      "main": [
+        [
+          {
+            "node": "Enviar DM Instagram (Resposta)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar DM Instagram (Resposta)": {
+      "main": [
+        [
+          {
+            "node": "IF Tem 2ª Mensagem?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Tem 2ª Mensagem?": {
+      "main": [
+        [
+          {
+            "node": "Pausa Natural (1,5s)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Pausa Natural (1,5s)": {
+      "main": [
+        [
+          {
+            "node": "Enviar DM Instagram (Parte 2)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar HTML do Contrato": {
+      "main": [
+        [
+          {
+            "node": "Gerar PDF do Contrato (Gotenberg)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gerar PDF do Contrato (Gotenberg)": {
+      "main": [
+        [
+          {
+            "node": "Preparar Envio PDF (WhatsApp)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar Envio PDF (WhatsApp)": {
+      "main": [
+        [
+          {
+            "node": "IF PDF Pronto para WhatsApp?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF PDF Pronto para WhatsApp?": {
+      "main": [
+        [
+          {
+            "node": "Enviar PDF Contrato (WhatsApp Cliente)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Eliminar Conversa Pós-Contrato (LGPD)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar PDF Contrato (WhatsApp Cliente)": {
+      "main": [
+        [
+          {
+            "node": "Eliminar Conversa Pós-Contrato (LGPD)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Eliminar Conversa Pós-Contrato (LGPD)": {
+      "main": [
+        [
+          {
+            "node": "IF Canal Instagram? (Confirmação)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Google Sheets - Registrar Fechamento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Canal Instagram? (Confirmação)": {
+      "main": [
+        [
+          {
+            "node": "Enviar DM Instagram (Confirmação)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder Chat (Confirmado)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "name": "Projeto Virtual Secretary",
+  "active": false,
+  "pinData": {},
+  "tags": []
+}
